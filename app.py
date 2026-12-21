@@ -21,7 +21,7 @@ Klasör yapısı (anlatım sırası, temelden üste):
     cekirdek/uygulamalar.py      → X' = AX, Aᵏ, Cayley-Hamilton, kuadrik
     cekirdek/latex.py, sunum.py  → ekrana yazma ve tasarım
     sorular/                     → her çözümlü soru ayrı dosya (coz() + BILGI)
-    sayfalar/                    → konu.py, cozumlu_sorular.py, ispat.py
+    sayfalar/                    → konu.py, cozumlu_sorular.py, algoritma.py (kod anlatımı + deneme)
 """
 
 import streamlit as st
@@ -40,14 +40,14 @@ if __name__ == "__main__":
 st.set_page_config(page_title="Köşegenleştirme", layout="wide")
 
 from cekirdek.sunum import stil_yukle  # noqa: E402  (set_page_config önce gelmeli)
-from sayfalar import cozumlu_sorular, ispat, konu  # noqa: E402
+from sayfalar import algoritma, cozumlu_sorular, konu  # noqa: E402
 
 stil_yukle()
 
 SAYFALAR = {
     "Konu anlatımı": konu.goster,
     "Çözümlü sorular": cozumlu_sorular.goster,
-    "Kendin dene": ispat.goster,
+    "Algoritma ve kod": algoritma.goster,
 }
 st.sidebar.markdown('<div class="yan-baslik">Köşegenleştirme</div>', unsafe_allow_html=True)
 secilen = st.sidebar.radio("Bölüm", list(SAYFALAR), label_visibility="collapsed")

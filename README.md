@@ -25,6 +25,14 @@ ya da `app.py`'yi açıp ▶ düğmesine bas.
 
 Gereken: Python 3.9 veya üstü (kurarken "Add Python to PATH" işaretli). İlk kurulumda internet gerekir.
 
+## Algoritma ve kod sayfası
+
+Uygulamadaki **"Algoritma ve kod"** sayfası kodu hiç açmadan anlatmak için yapıldı. 10 sekme var
+(Genel bakış, Kesirler, Polinom, Determinant, Karakteristik polinom, Özdeğerler, Gauss-Jordan, Gram-Schmidt,
+Ana algoritma, Uygulamalar). Her sekmede: **fikir → formül → gerçek kod parçası → satır satır açıklama → dene**.
+Kod parçaları doğrudan dosyalardan okunur; kod değişirse sayfa da güncellenir. Genel bakış sekmesi koddaki
+bütün import satırlarını tarayıp hangi kütüphanelerin kullanıldığını listeler.
+
 ## Kod nasıl okunur (anlatım sırası)
 
 Matematik motoru `cekirdek/` klasöründe, en temelden en üste doğru:
@@ -65,7 +73,7 @@ sorular/                her çözümlü soru ayrı dosya (coz() + BILGI)
   soru4_kuadrik.py          6.2/5(a) elipsoid
   soru5_kuvvet.py           6.1/8(b) + A^k
   soru6_parametre.py        6.1/5 parametreli matris
-sayfalar/               konu.py, cozumlu_sorular.py, ispat.py (kendin dene)
+sayfalar/               konu.py, cozumlu_sorular.py, algoritma.py (kod anlatımı + deneme), ispat.py (deneme araçları)
 static/                 yazı tipleri (Caveat, Atkinson Hyperlegible Next) — internetsiz çalışır
 .streamlit/config.toml  açık tema, yazı tiplerinin sunulması
 ```

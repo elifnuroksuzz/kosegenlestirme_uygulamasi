@@ -9,7 +9,7 @@ Elemanları e^(λt) ya da λᵏ içeren matrisler UstelToplam sınıfıyla tutul
 """
 
 from cekirdek.kosegenlestirme import carpanlari, karakteristik_polinom, t_sifirda, ustel_matris
-from cekirdek.latex import carpanli_yazi, kuvvet_yazi, polinom_yazi, ustel_toplam_yazi, ustel_yazi
+from cekirdek.latex import carpanli_yazi, polinom_yazi, ustel_toplam_yazi, ustel_yazi
 from cekirdek.matris import Matris
 from cekirdek.sunum import uyari
 from cekirdek.ustel import UstelToplam

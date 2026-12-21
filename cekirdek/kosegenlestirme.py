@@ -19,7 +19,7 @@ from fractions import Fraction
 from cekirdek.latex import (
     carpanli_yazi, dogrusal_yazi, ikinci_derece_kok_yazi, kuvvet_yazi, ustel_yazi,
 )
-from cekirdek.matris import Matris
+from cekirdek.matris import Matris, ic_carpim_degeri
 from cekirdek.polinom import Polinom, bol, ebob, ikinci_derece_kokler, rasyonel_kokler, sayisal_kokler
 from cekirdek.satir_indirgeme import satir_indirge, sifir_uzayi, ters
 from cekirdek.sunum import basari, bilgi, hata, renkli, uyari
@@ -238,6 +238,18 @@ def ozvektor_goster(A, l, sayac):
 # ADIM 7: BİRİM VEKTÖR   uᵢ = Qᵢ / ‖Qᵢ‖
 # =============================================================================
 
+def gs_adimi(v, oncekiler):
+    """Gram-Schmidt'in TEK adımı (sadece hesap):
+    Qₖ = Pₖ - Σ <Pₖ, Qⱼ>/<Qⱼ, Qⱼ> · Qⱼ
+    Dönüş: (Qₖ, her Qⱼ için kullanılan oran)"""
+    sonuc, oranlar = v, []
+    for q in oncekiler:
+        oran = ic_carpim_degeri(v, q) / ic_carpim_degeri(q, q)   # izdüşüm katsayısı
+        sonuc = sonuc - q * oran                                  # o yöndeki parçayı çıkar
+        oranlar.append(oran)
+    return sonuc, oranlar
+
+
 def gram_schmidt_goster(vektorler, isimler):
     """Gram-Schmidt adımlarını sayılarla yazar. isimler: [1, 2, ...] (P ve Q indeksleri)."""
     Q = []
@@ -246,15 +258,14 @@ def gram_schmidt_goster(vektorler, isimler):
             formul(f"Q_{{{i}}} = P_{{{i}}} = {L(v)}")
             Q.append(v)
             continue
+        sonuc, _ = gs_adimi(v, Q)                      # hesap burada, gerisi yazım
         sembol = [f"P_{{{i}}}"]
         sayi = [L(v)]
-        sonuc = v
         for q, j in zip(Q, isimler[:a]):
             d1, _ = ic_carpim(v, q)
             d2, _ = ic_carpim(q, q)
             sembol.append(f"- \\frac{{\\langle P_{{{i}}}, Q_{{{j}}}\\rangle}}{{\\langle Q_{{{j}}}, Q_{{{j}}}\\rangle}} Q_{{{j}}}")
             sayi.append(f"- \\frac{{{L(d1)}}}{{{L(d2)}}}{L(q)}")
-            sonuc = sonuc - q * (d1 / d2)
         formul(f"Q_{{{i}}} = " + " ".join(sembol))
         formul("= " + " ".join(sayi) + " = " + L(sonuc))
         w, c = tam_sayili(sonuc)
@@ -277,6 +288,50 @@ def normalize_goster(Q, isimler):
         U.append(u)
         normlar.append(nr)
     return U, normlar
+
+
+# =============================================================================
+# ALGORİTMANIN SADE HÂLİ (ekrana hiçbir şey yazmadan)
+#   Aşağıdaki kosegenlestir() aynı adımları her ayrıntıyı tahtaya yazarak yapar.
+#   kosegenlestir_sade() sadece hesaplar; "algoritmanın özü bu" diye anlatmak için.
+# =============================================================================
+
+def ozvektorler(A, l):
+    """λ özdeğerine ait temel özvektörler: (λI - A)X = 0 sisteminin çözümleri."""
+    M = Matris.birim(A.satir_sayisi) * l - A  # λI - A
+    R, pivotlar, _ = satir_indirge(M)  # Gauss-Jordan
+    temel, _ = sifir_uzayi(R, pivotlar)  # serbest değişkenlere 1 ver
+    return [tam_sayili(v)[0] for v in temel]  # kesirden kurtar
+
+
+def kosegenlestir_sade(A):
+    """P⁻¹AP = D olacak şekilde (P, D) bulur. Köşegenleşmiyorsa ya da özdeğerler
+    rasyonel değilse None döndürür."""
+    n = A.satir_sayisi
+
+    # Adım 1: karakteristik polinom  det(λI - A)
+    p = karakteristik_polinom(A)
+
+    # Adım 2: özdeğerler = polinomun kökleri (rasyonel kök teoremi)
+    kokler, _ = rasyonel_kokler(p)  # {kök: kaç kez}
+    if sum(kokler.values()) < n:
+        return None  # √ ya da karmaşık kök var
+
+    # Adım 3 + 4: her özdeğer için özvektörler, katlılık kontrolü
+    sutunlar, kosegen = [], []
+    for l in sorted(kokler):
+        vs = ozvektorler(A, l)
+        if len(vs) < kokler[l]:  # geometrik < cebirsel
+            return None  # → köşegenleşmez
+        sutunlar += vs
+        kosegen += [l] * len(vs)
+
+    # Adım 5: P = [özvektörler],  D = diag(özdeğerler),  sağlama P⁻¹AP = D
+    P = Matris.sutunlardan(sutunlar)
+    D = Matris.kosegen(kosegen)
+    if ters(P) * A * P != D:
+        raise ArithmeticError("sağlama tutmadı")
+    return P, D
 
 
 # =============================================================================
