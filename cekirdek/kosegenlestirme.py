@@ -1,7 +1,7 @@
 """KÖŞEGENLEŞTİRME ALGORİTMASI (adım adım, tüm sağlamalarla).
 
 Ana fonksiyon: kosegenlestir(A). Sırasıyla:
-  Adım 1  Karakteristik polinom      det(λI - A)        → karakteristik_goster
+  Adım 1  Karakteristik polinom      det(λI - A)        → karakteristik_goster (elementer satır işlemleri)
   Adım 2  Özdeğerler                 polinomun kökleri  → ozdegerleri_bul
           Sağlama: iz(A) = Σλ,  det(A) = Πλ
   Adım 3  Özvektörler                (λI - A)X = 0      → ozvektor_goster  (Gauss-Jordan)
@@ -19,7 +19,7 @@ from fractions import Fraction
 from cekirdek.latex import (
     carpanli_yazi, dogrusal_yazi, ikinci_derece_kok_yazi, kuvvet_yazi, ustel_yazi,
 )
-from cekirdek.matris import Matris, ic_carpim_degeri
+from cekirdek.matris import Matris, ic_carpim_degeri, ust_ucgene_indir
 from cekirdek.polinom import Polinom, bol, ebob, ikinci_derece_kokler, rasyonel_kokler, sayisal_kokler
 from cekirdek.satir_indirgeme import satir_indirge, sifir_uzayi, ters
 from cekirdek.sunum import basari, bilgi, hata, renkli, uyari
@@ -129,8 +129,50 @@ def _ortak_carpan_goster(M):
     formul("= " + gL + f"\\cdot (-1)^{{{isaret_us}}}\\cdot {par(kalan[pv])}" + vmat(minor))
     md = minor.det() * ((-1) ** isaret_us * kalan[pv])
     formul("= " + gL + par(md))
-    sagla(g * md - M.det() == 0, "Ortak çarpan yöntemiyle bulunan sonuç, determinantın doğrudan açılımıyla aynı.")
+    sagla(g * md - M.det() == 0, "Ortak çarpan yöntemiyle bulunan sonuç, elementer satır işlemleriyle (üst üçgen) bulunan sonuçla aynı.")
     return True
+
+
+def islem_yazi(islem):
+    """Üst üçgen adımındaki bir satır işlemini yazıya çevirir."""
+    tur = islem[0]
+    if tur == "degistir":
+        _, i, j = islem
+        return f"R_{{{i+1}}} \\leftrightarrow R_{{{j+1}}}"
+    if tur == "ekle":
+        _, i, j, k = islem
+        if isinstance(k, Polinom) and not k.sabit_mi():
+            return f"R_{{{i+1}}} \\to R_{{{i+1}}} + {par(k)}R_{{{j+1}}}"
+        k = k.k[0] if isinstance(k, Polinom) else k
+        isaret = "-" if k < 0 else "+"
+        kat = "" if abs(k) == 1 else L(abs(k))
+        return f"R_{{{i+1}}} \\to R_{{{i+1}}} {isaret} {kat}R_{{{j+1}}}"
+    _, i, j, c, k = islem
+    return f"R_{{{i+1}}} \\to {par(c)}R_{{{i+1}}} + {par(k)}R_{{{j+1}}}"
+
+
+def ucgen_goster(M, ad=r"\lambda I - A"):
+    """Köşegenin altını elementer satır işlemleriyle sıfırlar, determinantı köşegenden okur."""
+    U, adimlar, bolen = ust_ucgene_indir(M)
+    yaz("**Elementer satır işlemleriyle** köşegenin altını sıfırlıyoruz (üst üçgen matris). "
+        "Üst üçgen matrisin determinantı = köşegendeki elemanların çarpımı.")
+    formul(f"\\det({ad}) = " + vmat(M))
+    for ops, Mi in adimlar:
+        formul(r"\xrightarrow{\;" + renkli(r",\;\; ".join(islem_yazi(o) for o in ops), "islem") + r"\;}\;" + vmat(Mi))
+    kose_yazi = r"\,".join(par(U[i, i]) for i in range(U.satir_sayisi))
+    sonuc = M.det()
+    degisim = sum(1 for ops, _ in adimlar for o in ops if o[0] == "degistir")
+    carpanlar = [o[3] for ops, _ in adimlar for o in ops if o[0] == "carp_ekle"]
+    isaret = "-" if degisim % 2 else ""
+    if degisim:
+        yaz(f"{degisim} kez satır değiştirdik → işaret {'değişti' if degisim % 2 else 'aynı kaldı'}.")
+    if carpanlar:
+        yaz("Bazı satırları pivotla çarptık → determinant o kadar büyüdü; sonda bu çarpanlara bölüyoruz.")
+        payda = r"\,".join(par(c) for c in carpanlar)
+        formul(f"\\det({ad}) = {isaret}\\dfrac{{{kose_yazi}}}{{{payda}}} = {L(sonuc)}")
+    else:
+        formul(f"\\det({ad}) = {isaret}{kose_yazi} = {L(sonuc)}")
+    return sonuc
 
 
 def carpanlari(p):
@@ -148,21 +190,8 @@ def karakteristik_goster(A):
     M = karakteristik_matris(A)
     p = M.det()
     formul(r"\lambda I - A = " + L(M))
-    if n == 3 and _ortak_carpan_goster(M):
-        pass
-    elif n == 3:
-        p1, p2 = [], []
-        for j in range(3):
-            minor = M.minor(0, j)
-            on = "" if j == 0 else ("- " if j % 2 else "+ ")
-            p1.append(f"{on}{par(M[0, j])}{vmat(minor)}")
-            p2.append(f"{on}{par(M[0, j])}{par(minor.det())}")
-        yaz("Birinci satıra göre kofaktör açılımı:")
-        formul(r"\det(\lambda I - A) = " + vmat(M))
-        formul("= " + " ".join(p1))
-        formul("= " + " ".join(p2))
-    elif n == 2:
-        formul(r"\det(\lambda I - A) = " + vmat(M) + f" = {par(M[0,0])}{par(M[1,1])} - {par(M[0,1])}{par(M[1,0])}")
+    if not (n == 3 and _ortak_carpan_goster(M)):        # 3x3'te önce tahtadaki ortak çarpan yöntemi
+        ucgen_goster(M)
     kokler, kalan = carpanlari(p)
     formul("= " + L(p) + " = " + carpanli_yazi(kokler, kalan))
     return p

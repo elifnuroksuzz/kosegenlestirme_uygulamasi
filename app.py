@@ -14,7 +14,7 @@ HAZIR MATEMATİK KÜTÜPHANESİ YOK: hesapların hepsi cekirdek/ klasöründe el
 Klasör yapısı (anlatım sırası, temelden üste):
     cekirdek/sayilar.py          → kesirler, karekök ayırma, c·√m sayıları
     cekirdek/polinom.py          → polinom sınıfı, rasyonel kök teoremi (özdeğerler)
-    cekirdek/matris.py           → matris sınıfı, determinant (kofaktör açılımı)
+    cekirdek/matris.py           → matris sınıfı, determinant (elementer satır işlemleriyle üst üçgen)
     cekirdek/satir_indirgeme.py  → Gauss-Jordan, özvektörler, rank, ters matris
     cekirdek/ustel.py            → e^(λt) ve λᵏ toplamları
     cekirdek/kosegenlestirme.py  → ANA ALGORİTMA ve tüm sağlamalar

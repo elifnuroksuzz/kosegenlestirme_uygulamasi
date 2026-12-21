@@ -17,12 +17,13 @@ import streamlit as st
 from cekirdek.giris import matris_oku, satir_bol
 from cekirdek.kosegenlestirme import (
     gs_adimi, karakteristik_matris, karakteristik_polinom, kosegenlestir_sade, ozvektor_goster, ozvektorler,
+    ucgen_goster,
 )
 from cekirdek.latex import L, carpanli_yazi, polinom_yazi
-from cekirdek.matris import Matris
+from cekirdek.matris import Matris, ust_ucgene_indir
 from cekirdek.polinom import Polinom, bol, rasyonel_kokler
 from cekirdek.satir_indirgeme import satir_indirge, ters
-from cekirdek.sayilar import Kok, ekok_listesi, karekok_ayir, sayi_oku
+from cekirdek.sayilar import ekok_listesi, sayi_oku
 from cekirdek.sunum import formul, sagla, sayfa_basligi
 from cekirdek.uygulamalar import k_icin, kuvvet_matrisi_yazi
 from cekirdek.ustel import UstelToplam
@@ -120,11 +121,11 @@ def genel_bakis():
       node [shape=box, style="rounded,filled", fillcolor="#FFFDF5", color="#1E40AF", fontname="Helvetica", fontsize=11];
       edge [color="#64748B"];
       A [label="A matrisi"];
-      K [label="1. λI − A\\ndeterminant → polinom"];
+      K [label="1. λI − A\\nsatır işlemleri → polinom"];
       O [label="2. Özdeğerler\\nrasyonel kök teoremi"];
       V [label="3. Özvektörler\\nGauss-Jordan"];
       C [label="4. Katlılık\\nkontrolü"];
-      S [label="Simetrik mi?", shape=diamond];
+      S [label="5. Simetrik mi?", shape=diamond];
       Q [label="Gram-Schmidt + birim\\nQᵀAQ = D"];
       P [label="P ve P⁻¹\\nP⁻¹AP = D"];
       N [label="Köşegenleşmez", fillcolor="#FEE2E2", color="#DC2626"];
@@ -157,104 +158,35 @@ def genel_bakis():
 
 
 # =============================================================================
-# 1. POLİNOM
-# =============================================================================
-
-def polinomlar():
-    fikir("""
-    Polinomu **katsayı listesi** olarak tutuyoruz: `[a₀, a₁, a₂]` = a₀ + a₁λ + a₂λ².
-    """)
-    formuller(r"\Big(\sum_i a_i\lambda^i\Big)\Big(\sum_j b_j\lambda^j\Big) = \sum_{i,j} a_i b_j\,\lambda^{i+j}",
-              r"p(x) = a_0 + x\big(a_1 + x(a_2 + \cdots)\big) \qquad (\text{Horner: değer hesabı})")
-    c1, c2 = st.columns([1.15, 1])
-    with c1:
-        st.markdown("#### 💻 Kod")
-        kod(Polinom.__mul__, "Polinom çarpımı")
-        satir_satir('Her terim her terimle çarpılır.', 'λⁱ · λʲ = λ^(i+j) → sonuç i+j numaralı yere eklenir.', 'Böylece kodda `p * q` yazmak yetiyor.')
-    with c2:
-        dene_basligi()
-        try:
-            p = katsayi_kutusu("p(λ) katsayıları", "1 -3 2", "alg_p_p")
-            q = katsayi_kutusu("q(λ) katsayıları", "1 1", "alg_p_q")
-            x = sayi_oku(st.text_input("x değeri (p(x) için)", "2", key="alg_p_x"))
-            formul(f"p(\\lambda) = {polinom_yazi(p)},\\qquad q(\\lambda) = {polinom_yazi(q)}")
-            formul(f"p + q = {polinom_yazi(p + q)}")
-            formul(f"p \\cdot q = {polinom_yazi(p * q)}")
-            formul(f"p({L(x)}) = {L(p.deger(x))},\\qquad q({L(x)}) = {L(q.deger(x))}")
-            sagla((p * q).deger(x) == p.deger(x) * q.deger(x),
-                  f"$(p\\cdot q)({L(x)}) = {L((p * q).deger(x))} = p({L(x)})\\cdot q({L(x)})$")
-        except ValueError as e:
-            st.error(f"Giriş okunamadı: {e}")
-
-
-# =============================================================================
-# 2. MATRİS VE DETERMİNANT
-# =============================================================================
-
-def determinant():
-    fikir("""
-    **Kofaktör açılımı:** birinci satırdaki her eleman × kendi küçük matrisinin determinantı, işaretler + − +.
-    """)
-    formuller(r"\det A = \sum_{j=1}^{n} (-1)^{1+j}\, a_{1j}\, \det M_{1j},\qquad "
-              r"\begin{vmatrix} a & b \\ c & d \end{vmatrix} = ad - bc",
-              r"(AB)_{ij} = \sum_k a_{ik}\,b_{kj} \qquad (\text{i. satır} \cdot \text{j. sütun})")
-    c1, c2 = st.columns([1.15, 1])
-    with c1:
-        st.markdown("#### 💻 Kod")
-        kod(Matris.det, "Determinant")
-        satir_satir('2×2 ise ad − bc.', 'Büyükse birinci satıra göre açılır.', 'Küçük matris için fonksiyon **kendini çağırır**.', 'Sadece +, −, × kullanır → polinomlarla da çalışır.')
-    with c2:
-        dene_basligi()
-        try:
-            A = matris_kutusu("Matris A", "2 1 3\n0 -1 4\n1 2 0", "alg_d_A")
-            if not A.kare_mi():
-                raise ValueError("kare matris girilmeli")
-            formul("A = " + L(A))
-            n = A.satir_sayisi
-            if n >= 3:
-                terimler, degerler = [], []
-                for j in range(n):
-                    isaret = "+" if j % 2 == 0 else "-"
-                    M = A.minor(0, j)
-                    terimler.append(f"{isaret if j else ('' if isaret == '+' else '-')} {L(A[0, j])}"
-                                    r"\begin{vmatrix}" + r" \\ ".join(" & ".join(L(x, False) for x in s) for s in M.v)
-                                    + r"\end{vmatrix}")
-                    degerler.append(f"{isaret if j else ('' if isaret == '+' else '-')} {L(A[0, j])}\\cdot({L(M.det())})")
-                formul(r"\det A = " + " ".join(terimler))
-                formul("= " + " ".join(degerler) + f" = {L(A.det())}")
-            else:
-                formul(r"\det A = " + L(A.det()))
-            sagla(A.T.det() == A.det(), f"$\\det A^T = {L(A.T.det())} = \\det A$")
-            sagla((A * A).det() == A.det() ** 2, f"$\\det(A\\cdot A) = {L((A * A).det())} = (\\det A)^2$")
-        except ValueError as e:
-            st.error(f"Giriş okunamadı: {e}")
-
-
-# =============================================================================
-# 3. KARAKTERİSTİK POLİNOM
+# 1. KARAKTERİSTİK POLİNOM (elementer satır işlemleriyle üst üçgen)
 # =============================================================================
 
 def karakteristik():
     fikir("""
-    λI − A'nın elemanları polinom. **Aynı determinant kodu** hiç değişmeden çalışır.
+    λI − A matrisinde **elementer satır işlemleriyle köşegenin altını sıfırlıyoruz** (üst üçgen).
+    Determinant = köşegendeki elemanların çarpımı. Sonuç λ'ya göre bir polinom.
     """)
-    formuller(r"\Delta_A(\lambda) = \det(\lambda I - A) = \lambda^n - \mathrm{iz}(A)\,\lambda^{n-1} + \cdots + (-1)^n \det A")
+    formuller(r"\det(\lambda I - A) = \begin{vmatrix} \ast & \ast & \ast \\ 0 & \ast & \ast \\ 0 & 0 & \ast \end{vmatrix}"
+              r" = (\text{köşegen çarpımı})",
+              r"R_i \leftrightarrow R_j:\ \text{işaret değişir},\qquad R_i \to R_i + kR_j:\ \text{değişmez},\qquad "
+              r"R_i \to cR_i:\ c\ \text{katı}")
     c1, c2 = st.columns([1.15, 1])
     with c1:
         st.markdown("#### 💻 Kod")
-        kod(karakteristik_matris, "λI − A matrisi")
-        kod(karakteristik_polinom, "det(λI − A)")
-        satir_satir('Köşegende λ − aᵢᵢ, diğer yerlerde −aᵢⱼ.', 'Determinantı alınca polinom çıkar.')
+        kod(ust_ucgene_indir, "Köşegenin altını sıfırlama")
+        satir_satir("Her sütunda pivot seç (önce ±1).", "Pivotun altındaki elemanları satır işlemiyle sıfırla.",
+                    "Satır değiştirince işaret değişir; satırı çarpınca sonda o sayıya böleriz.",
+                    "Determinant = köşegendeki elemanların çarpımı.")
+        kod(karakteristik_polinom, "Karakteristik polinom")
     with c2:
-        dene_basligi()
+        dene_basligi("Matrisi yaz; satır işlemlerini ve polinomu görelim.")
         try:
             A = matris_kutusu("Matris A", SORU1, "alg_c_A")
             if not A.kare_mi():
                 raise ValueError("kare matris girilmeli")
             M = karakteristik_matris(A)
-            p = karakteristik_polinom(A)
             formul(r"\lambda I - A = " + L(M))
-            formul(r"\det(\lambda I - A) = " + polinom_yazi(p))
+            p = ucgen_goster(M)
             n = A.satir_sayisi
             sagla(p.k[n - 1] == -A.iz(), f"$\\lambda^{{{n-1}}}$ katsayısı $= {L(p.k[n-1])} = -\\mathrm{{iz}}(A)$")
             sagla(p.deger(0) == (-1) ** n * A.det(), f"$\\Delta(0) = {L(p.deger(0))} = (-1)^{{{n}}}\\det A$")
@@ -263,7 +195,7 @@ def karakteristik():
 
 
 # =============================================================================
-# 4. ÖZDEĞERLER: RASYONEL KÖK TEOREMİ
+# 2. ÖZDEĞERLER: RASYONEL KÖK TEOREMİ
 # =============================================================================
 
 def _bolenler(n):
@@ -328,10 +260,10 @@ def ozdegerler():
 
 
 # =============================================================================
-# 5. GAUSS-JORDAN VE ÖZVEKTÖRLER
+# 3. ÖZVEKTÖRLER (GAUSS-JORDAN)
 # =============================================================================
 
-def gauss_jordan():
+def ozvektorler_sekme():
     fikir("""
     (λI − A)X = 0 sistemini **satır işlemleriyle** çözüyoruz: pivot seç → 1 yap → sütunu sıfırla.
     """)
@@ -371,14 +303,16 @@ def gauss_jordan():
 
 
 # =============================================================================
-# 6. GRAM-SCHMIDT VE KAREKÖKLER
+# 4. SİMETRİK Mİ? (GRAM-SCHMIDT)
 # =============================================================================
 
-def gram_schmidt():
+def simetrik_mi():
     fikir("""
-    Aynı özdeğerin özvektörlerini **dik** yapar: önceki vektörler yönündeki parçayı çıkarır. Sonra uzunluğa böleriz.
+    **A = Aᵀ mi?** Simetrikse farklı özdeğerlerin özvektörleri zaten diktir; aynı özdeğerinkiler **Gram-Schmidt** ile
+    dikleştirilir, sonra birim yapılır → **Q**, ve Q⁻¹ = Qᵀ. Simetrik değilse P⁻¹ Gauss-Jordan ile hesaplanır.
     """)
-    formuller(r"Q_k = P_k - \sum_{j<k} \frac{\langle P_k, Q_j\rangle}{\langle Q_j, Q_j\rangle}\,Q_j,\qquad "
+    formuller(r"A = A^T \;\Rightarrow\; Q^TAQ = D,\qquad A \ne A^T \;\Rightarrow\; P^{-1}AP = D",
+              r"Q_k = P_k - \sum_{j<k} \frac{\langle P_k, Q_j\rangle}{\langle Q_j, Q_j\rangle}\,Q_j,\qquad "
               r"\|v\| = \sqrt{\langle v, v\rangle},\qquad u = \frac{v}{\|v\|}",
               r"\sqrt{\tfrac{a}{b}} = \frac{\sqrt{ab}}{b},\qquad \sqrt{12} = \sqrt{4\cdot 3} = 2\sqrt{3}")
     c1, c2 = st.columns([1.15, 1])
@@ -387,13 +321,14 @@ def gram_schmidt():
         kod(gs_adimi, "Gram-Schmidt'in bir adımı")
         satir_satir('Önceki her vektör yönündeki parçayı çıkar.', 'Kalan vektör hepsine dik.', '√5, 3√2 gibi uzunluklar ondalığa çevrilmeden tutulur → QᵀQ tam I.')
     with c2:
-        dene_basligi("Bir sayının karekökünü sadeleştir:")
+        dene_basligi("Matris simetrik mi?")
         try:
-            q = sayi_oku(st.text_input("q (≥ 0)", "12", key="alg_k_q"))
-            if q < 0:
-                raise ValueError("negatif sayı")
-            c, m = karekok_ayir(q)
-            formul(f"\\sqrt{{{L(q)}}} = " + (L(c) if m == 1 else L(Kok(c, m))))
+            A = matris_kutusu("Matris A", "3 2 4\n2 0 2\n4 2 3", "alg_s_A")
+            formul("A = " + L(A) + r",\qquad A^T = " + L(A.T))
+            if A == A.T:
+                sagla(True, "$A = A^T$ → **simetrik**: özvektörler dik yapılır, $Q^{-1} = Q^T$.")
+            else:
+                st.warning("$A \\ne A^T$ → simetrik **değil**: $P^{-1}$ Gauss-Jordan ile hesaplanır.")
         except ValueError as e:
             st.error(f"Giriş okunamadı: {e}")
     st.markdown("#### 🧪 Vektörlerle Gram-Schmidt dene")
@@ -403,7 +338,7 @@ def gram_schmidt():
 
 
 # =============================================================================
-# 7. ANA ALGORİTMA
+# 5. KÖŞEGENLEŞTİRME (ANA ALGORİTMA)
 # =============================================================================
 
 def ana_algoritma():
@@ -438,7 +373,7 @@ def ana_algoritma():
 
 
 # =============================================================================
-# 8. UYGULAMALAR
+# 6. UYGULAMALAR
 # =============================================================================
 
 def uygulamalar():
@@ -478,14 +413,12 @@ def uygulamalar():
 
 SEKMELER = [
     ("0 · Genel bakış", genel_bakis),
-    ("1 · Polinom", polinomlar),
-    ("2 · Determinant", determinant),
-    ("3 · Karakteristik polinom", karakteristik),
-    ("4 · Özdeğerler", ozdegerler),
-    ("5 · Gauss-Jordan ve özvektör", gauss_jordan),
-    ("6 · Gram-Schmidt ve √", gram_schmidt),
-    ("7 · Ana algoritma", ana_algoritma),
-    ("8 · Uygulamalar", uygulamalar),
+    ("1 · Karakteristik polinom", karakteristik),
+    ("2 · Özdeğerler", ozdegerler),
+    ("3 · Özvektörler", ozvektorler_sekme),
+    ("4 · Simetrik mi?", simetrik_mi),
+    ("5 · Köşegenleştirme", ana_algoritma),
+    ("6 · Uygulamalar", uygulamalar),
 ]
 
 

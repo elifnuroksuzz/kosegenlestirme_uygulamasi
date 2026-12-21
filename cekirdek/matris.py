@@ -8,13 +8,15 @@ sayı matrisinde hem de λ'lı matriste kullanılır. Hazır kütüphane yok.
   1. Matris kurma (liste, birim matris, sıfır matris, köşegen matris, sütunlardan)
   2. Eleman / satır / sütun erişimi
   3. Toplama, çıkarma, çarpma, kuvvet, transpoz, iz
-  4. Determinant (kofaktör açılımı) ve minör
-  5. İç çarpım
+  4. Determinant (elementer satır işlemleriyle üst üçgen)
+  5. Üst üçgene indirme: köşegenin altını sıfırlama
+  6. İç çarpım
 (Gauss-Jordan, rank ve ters matris satir_indirgeme.py dosyasında.)
 """
 
 from fractions import Fraction
 
+from cekirdek.polinom import Polinom, bol
 from cekirdek.sayilar import kesir
 
 
@@ -189,10 +191,12 @@ class Matris:
         return toplam
 
     # =========================================================================
-    # 4. DETERMİNANT (kofaktör açılımı)
-    #    det A = Σⱼ (-1)^(1+j) · a₁ⱼ · det(M₁ⱼ)     (birinci satıra göre)
-    #    M₁ⱼ: 1. satır ve j. sütun silinince kalan minör matris.
-    #    Aynı kod λI - A (elemanları polinom) için de çalışır → karakteristik polinom.
+    # 4. DETERMİNANT (elementer satır işlemleriyle üst üçgen)
+    #    Köşegenin altı sıfırlanır; üst üçgen matrisin determinantı köşegendeki
+    #    elemanların çarpımıdır. İşlemlerin determinanta etkisi:
+    #      Rᵢ ↔ Rⱼ        → işaret değişir
+    #      Rᵢ → Rᵢ + k·Rⱼ  → değişmez
+    #      Rᵢ → c·Rᵢ       → c katına çıkar (sonda c'ye böleriz)
     # =========================================================================
 
     def minor(self, i, j):
@@ -202,26 +206,87 @@ class Matris:
     def det(self):
         if not self.kare_mi():
             raise ValueError("determinant sadece kare matriste tanımlı")
-        n = self.satir_sayisi
-        if n == 1:
-            return self.v[0][0]
-        if n == 2:
-            return self.v[0][0] * self.v[1][1] - self.v[0][1] * self.v[1][0]
-        toplam = 0
-        for j in range(n):
-            a = self.v[0][j]
-            if sifir_mi(a):                     # sıfır elemanın terimi zaten 0
-                continue
-            isaret = 1 if j % 2 == 0 else -1
-            toplam = toplam + isaret * a * self.minor(0, j).det()
-        return toplam
+        U, _, bolen = ust_ucgene_indir(self)
+        carpim = 1
+        for i in range(self.satir_sayisi):
+            carpim = carpim * U[i, i]                   # köşegendeki elemanların çarpımı
+        return _tam_bol(carpim, bolen)
 
     def __repr__(self):
         return f"Matris({self.v})"
 
 
 # =============================================================================
-# 5. İÇ ÇARPIM:  <u, v> = u₁v₁ + u₂v₂ + ... + uₙvₙ
+# 5. ÜST ÜÇGENE İNDİRME (elementer satır işlemleri)
+# =============================================================================
+
+def _sabit(x):
+    """x bir sayı ya da sabit polinomsa değerini, değilse None döndürür (bölebilir miyiz?)."""
+    if isinstance(x, Fraction):
+        return x
+    if isinstance(x, Polinom) and x.sabit_mi():
+        return x.k[0]
+    return None
+
+
+def _tam_bol(a, b):
+    """a / b (polinomsa uzun bölme ile, kalan sıfır olmalı)."""
+    if b == 1:
+        return a
+    if isinstance(a, Polinom) or isinstance(b, Polinom):
+        bolum, kalan = bol(a, b)
+        if not kalan.sifir_mi():
+            raise ArithmeticError("determinant bölmesi tam çıkmadı")
+        return bolum.k[0] if bolum.sabit_mi() and not isinstance(a, Polinom) else bolum
+    return a / b
+
+
+def ust_ucgene_indir(M):
+    """Köşegenin altını elementer satır işlemleriyle sıfırlar.
+
+    Dönüş: (U, adımlar, bölen)   ve   det(M) = (U'nun köşegen çarpımı) / bölen
+      adımlar: [(işlemler, o andaki matris), ...]
+      işlem:   ("degistir", i, j)            Rᵢ ↔ Rⱼ
+               ("ekle", i, j, k)             Rᵢ → Rᵢ + k·Rⱼ
+               ("carp_ekle", i, j, c, k)     Rᵢ → c·Rᵢ + k·Rⱼ   (pivot polinomsa; det c katına çıkar)
+    """
+    U = M.kopya()
+    n = U.satir_sayisi
+    adimlar, bolen = [], 1
+    for c in range(n):                                   # her sütun için
+        adaylar = [i for i in range(c, n) if U[i, c] != 0]
+        if not adaylar:                                   # sütun zaten sıfır → det = 0
+            continue
+        # pivot: önce ±1, sonra herhangi bir sabit sayı, sonra ilk sıfırdan farklı eleman
+        p = next((i for i in adaylar if _sabit(U[i, c]) in (1, -1)), None)
+        if p is None:
+            p = next((i for i in adaylar if _sabit(U[i, c]) is not None), adaylar[0])
+        islemler = []
+        if p != c:                                        # satır değiştir → işaret değişir
+            U.satir_degistir(c, p)
+            bolen = -bolen
+            islemler.append(("degistir", c, p))
+        piv = U[c, c]
+        piv_sayi = _sabit(piv)
+        for i in range(c + 1, n):                         # pivotun altını sıfırla
+            a = U[i, c]
+            if a == 0:
+                continue
+            if piv_sayi is not None:                      # Rᵢ → Rᵢ - (a/pivot)·R_c
+                k = -a / piv_sayi if not isinstance(a, Polinom) else a * (-1 / piv_sayi)
+                U.satir_koy(i, [x + k * y for x, y in zip(U.satir_al(i), U.satir_al(c))])
+                islemler.append(("ekle", i, c, k))
+            else:                                         # Rᵢ → pivot·Rᵢ - a·R_c
+                U.satir_koy(i, [piv * x - a * y for x, y in zip(U.satir_al(i), U.satir_al(c))])
+                bolen = bolen * piv
+                islemler.append(("carp_ekle", i, c, piv, -a))
+        if islemler:
+            adimlar.append((islemler, U.kopya()))
+    return U, adimlar, bolen
+
+
+# =============================================================================
+# 6. İÇ ÇARPIM:  <u, v> = u₁v₁ + u₂v₂ + ... + uₙvₙ
 # =============================================================================
 
 def ic_carpim_degeri(u, v):

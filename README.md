@@ -27,9 +27,8 @@ Gereken: Python 3.9 veya üstü (kurarken "Add Python to PATH" işaretli). İlk 
 
 ## Algoritma ve kod sayfası
 
-Uygulamadaki **"Algoritma ve kod"** sayfası kodu hiç açmadan anlatmak için yapıldı. 10 sekme var
-(Genel bakış, Kesirler, Polinom, Determinant, Karakteristik polinom, Özdeğerler, Gauss-Jordan, Gram-Schmidt,
-Ana algoritma, Uygulamalar). Her sekmede: **fikir → formül → gerçek kod parçası → satır satır açıklama → dene**.
+Uygulamadaki **"Algoritma ve kod"** sayfası kodu hiç açmadan anlatmak için yapıldı. 7 sekme var
+(Genel bakış, Karakteristik polinom, Özdeğerler, Özvektörler, Simetrik mi?, Köşegenleştirme, Uygulamalar). Her sekmede: **fikir → formül → gerçek kod parçası → kısa açıklama → dene**.
 Kod parçaları doğrudan dosyalardan okunur; kod değişirse sayfa da güncellenir. Genel bakış sekmesi koddaki
 bütün import satırlarını tarayıp hangi kütüphanelerin kullanıldığını listeler.
 
@@ -41,7 +40,7 @@ Matematik motoru `cekirdek/` klasöründe, en temelden en üste doğru:
 |:-:|---|---|
 | 1 | `sayilar.py` | Kesir okuma, ebob/ekok, karekök ayırma (√12 = 2√3), `Kok` sınıfı (c·√m) |
 | 2 | `polinom.py` | `Polinom` sınıfı, uzun bölme, ebob (Öklid), **rasyonel kök teoremi** ile özdeğer bulma |
-| 3 | `matris.py` | `Matris` sınıfı: çarpım, transpoz, iz, **determinant (kofaktör açılımı)** |
+| 3 | `matris.py` | `Matris` sınıfı: çarpım, transpoz, iz, **determinant: elementer satır işlemleriyle köşegenin altını sıfırlama (üst üçgen)** |
 | 4 | `satir_indirgeme.py` | **Gauss-Jordan** (adımları kaydeder), sıfır uzayı (özvektörler), rank, ters matris |
 | 5 | `ustel.py` | `UstelToplam`: Σ c·e^(λt) ve Σ c·λᵏ ifadeleri, türev |
 | 6 | `kosegenlestirme.py` | **Ana algoritma**: Adım 1-7 ve tüm sağlamalar |
@@ -53,7 +52,7 @@ kullanılan formül yazılıdır.
 
 ## Ana algoritma: `kosegenlestir(A)`
 
-1. **Karakteristik polinom:** λI − A kurulur (elemanları polinom), determinantı alınır.
+1. **Karakteristik polinom:** λI − A kurulur (elemanları polinom); elementer satır işlemleriyle köşegenin altı sıfırlanır, determinant = köşegen çarpımı.
 2. **Özdeğerler:** rasyonel kök teoremi (adaylar ±p/q, p | a₀, q | aₙ), kök bulununca (λ − r) ile bölünür.
    Sağlama: iz(A) = Σλ, det(A) = Πλ.
 3. **Özvektörler:** her λ için (λI − A)X = 0 Gauss-Jordan ile çözülür. Sağlama: AP = λP.
