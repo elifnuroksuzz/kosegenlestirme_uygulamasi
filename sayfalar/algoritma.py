@@ -157,47 +157,7 @@ def genel_bakis():
 
 
 # =============================================================================
-# 1. KESİRLER
-# =============================================================================
-
-def kesirler():
-    fikir("""
-    Bilgisayar ondalık sayıları **yaklaşık** tutar, hatalar birikir. Bu yüzden her sayıyı **kesir** olarak tutuyoruz (Python'un kendi `fractions` modülü).
-    """)
-    formuller(r"\frac{a}{b} + \frac{c}{d} = \frac{ad + bc}{bd},\qquad "
-              r"\frac{a}{b}\cdot\frac{c}{d} = \frac{ac}{bd},\qquad \frac{6}{8} = \frac{3}{4}\;(\text{ebob ile sadeleşir})")
-    c1, c2 = st.columns([1.15, 1])
-    with c1:
-        st.markdown("#### 💻 Kod")
-        st.code("from fractions import Fraction\n\n"
-                "0.1 + 0.2                          # 0.30000000000000004  (yaklaşık)\n"
-                "Fraction(1, 10) + Fraction(2, 10)  # 3/10                 (tam)", language="python")
-        satir_satir('Ondalık: küçük hatalar birikir.', 'Kesir: pay ve payda tam sayı, sonuç tam.', 'Bütün hesaplar kesirle yapılıyor.')
-    with c2:
-        dene_basligi("İki sayı yaz (`1/3`, `-2`, `0.25` gibi).")
-        try:
-            a = sayi_oku(st.text_input("a", "1/3", key="alg_k_a"))
-            b = sayi_oku(st.text_input("b", "1/6", key="alg_k_b"))
-            islem = st.radio("İşlem", ["+", "−", "×", "÷"], horizontal=True, key="alg_k_op")
-            if islem == "÷" and b == 0:
-                raise ValueError("sıfıra bölme")
-            sonuc = {"+": a + b, "−": a - b, "×": a * b, "÷": a / b if b else 0}[islem]
-            ondalik = {"+": float(a) + float(b), "−": float(a) - float(b), "×": float(a) * float(b),
-                       "÷": float(a) / float(b) if b else 0}[islem]
-            op = {"+": "+", "−": "-", "×": r"\cdot", "÷": r"\div"}[islem]
-            formul(f"{L(a)} {op} {L(b)} = {L(sonuc)}")
-            st.markdown(f"Kesirle: **`{sonuc}`** · ondalıkla (float): `{ondalik!r}`")
-            st.divider()
-            st.markdown("**Klasik örnek:**")
-            st.markdown(f"- float: `0.1 + 0.2 = {0.1 + 0.2!r}` → `== 0.3` mü? **{0.1 + 0.2 == 0.3}**")
-            st.markdown(f"- Fraction: `1/10 + 2/10 = {Fraction(1, 10) + Fraction(2, 10)}` → `== 3/10` mu? "
-                        f"**{Fraction(1, 10) + Fraction(2, 10) == Fraction(3, 10)}**")
-        except ValueError as e:
-            st.error(f"Giriş okunamadı: {e}")
-
-
-# =============================================================================
-# 2. POLİNOM
+# 1. POLİNOM
 # =============================================================================
 
 def polinomlar():
@@ -228,7 +188,7 @@ def polinomlar():
 
 
 # =============================================================================
-# 3. MATRİS VE DETERMİNANT
+# 2. MATRİS VE DETERMİNANT
 # =============================================================================
 
 def determinant():
@@ -271,7 +231,7 @@ def determinant():
 
 
 # =============================================================================
-# 4. KARAKTERİSTİK POLİNOM
+# 3. KARAKTERİSTİK POLİNOM
 # =============================================================================
 
 def karakteristik():
@@ -303,7 +263,7 @@ def karakteristik():
 
 
 # =============================================================================
-# 5. ÖZDEĞERLER: RASYONEL KÖK TEOREMİ
+# 4. ÖZDEĞERLER: RASYONEL KÖK TEOREMİ
 # =============================================================================
 
 def _bolenler(n):
@@ -368,7 +328,7 @@ def ozdegerler():
 
 
 # =============================================================================
-# 6. GAUSS-JORDAN VE ÖZVEKTÖRLER
+# 5. GAUSS-JORDAN VE ÖZVEKTÖRLER
 # =============================================================================
 
 def gauss_jordan():
@@ -411,7 +371,7 @@ def gauss_jordan():
 
 
 # =============================================================================
-# 7. GRAM-SCHMIDT VE KAREKÖKLER
+# 6. GRAM-SCHMIDT VE KAREKÖKLER
 # =============================================================================
 
 def gram_schmidt():
@@ -443,7 +403,7 @@ def gram_schmidt():
 
 
 # =============================================================================
-# 8. ANA ALGORİTMA
+# 7. ANA ALGORİTMA
 # =============================================================================
 
 def ana_algoritma():
@@ -478,7 +438,7 @@ def ana_algoritma():
 
 
 # =============================================================================
-# 9. UYGULAMALAR
+# 8. UYGULAMALAR
 # =============================================================================
 
 def uygulamalar():
@@ -518,15 +478,14 @@ def uygulamalar():
 
 SEKMELER = [
     ("0 · Genel bakış", genel_bakis),
-    ("1 · Kesirler", kesirler),
-    ("2 · Polinom", polinomlar),
-    ("3 · Determinant", determinant),
-    ("4 · Karakteristik polinom", karakteristik),
-    ("5 · Özdeğerler", ozdegerler),
-    ("6 · Gauss-Jordan ve özvektör", gauss_jordan),
-    ("7 · Gram-Schmidt ve √", gram_schmidt),
-    ("8 · Ana algoritma", ana_algoritma),
-    ("9 · Uygulamalar", uygulamalar),
+    ("1 · Polinom", polinomlar),
+    ("2 · Determinant", determinant),
+    ("3 · Karakteristik polinom", karakteristik),
+    ("4 · Özdeğerler", ozdegerler),
+    ("5 · Gauss-Jordan ve özvektör", gauss_jordan),
+    ("6 · Gram-Schmidt ve √", gram_schmidt),
+    ("7 · Ana algoritma", ana_algoritma),
+    ("8 · Uygulamalar", uygulamalar),
 ]
 
 
