@@ -1,0 +1,181 @@
+"""3. bölüm: ispat ve deneme. Kendi matrisini / vektörlerini girip tüm adımları ve sağlamaları görürsün."""
+
+import hashlib
+
+import streamlit as st
+import sympy as sp
+
+from cekirdek.giris import matris_oku, satir_bol, vektorler_oku
+from cekirdek.kosegenlestirme import gram_schmidt_goster, kosegenlestir, normalize_goster, ozet_goster
+from cekirdek.sunum import adim_adim, sayfa_basligi
+from cekirdek.uygulamalar import cayley_hamilton_goster, kuvvet_goster, ode_goster
+from cekirdek.yardimci import (
+    L, baslik, birim_matris_yazi, formul, ic_carpim, par, sade, sadeM, sagla, sifir_mi, tam_sayili, yaz,
+)
+
+HAZIR = {
+    "Soru 1 matrisi (6.2/6c)": "4 -12 -3\n1 -3 -1\n1 -4 0",
+    "Derste: Örnek 6.2.1 (S)": "2 -1 -1\n-1 2 -1\n-1 -1 2",
+    "Derste: hocanın simetrik matrisi": "1 -2 2\n-2 1 2\n2 2 1",
+    "Derste: [-11 -5 -3; 12 7 2; 12 5 4]": "-11 -5 -3\n12 7 2\n12 5 4",
+    "Derste: 6.2/1(b)": "0 2 2\n2 0 2\n2 2 0",
+    "6.2/1(d)": "4 3 3\n0 -2 0\n-6 -3 -5",
+    "6.2/1(e) (4x4)": "1 2 0 0\n2 1 0 0\n0 0 1 2\n0 0 2 1",
+    "6.2/8 (Soru 8)": "-2 1 1\n1 -2 1\n1 1 -2",
+    "6.1/9 (Cayley-Hamilton)": "4 2 -1\n2 1 -2\n3 2 0",
+    "Boş (kendin yaz)": "",
+}
+
+
+def goster():
+    sayfa_basligi("Kendin dene", "Kendi matrisini ya da vektörlerini yaz; adımlar ve sağlamalar aynı şekilde hesaplanır.")
+    yaz("Kendi matrisini ya da vektörlerini gir, tüm adımlar ve sağlamalar aynı şekilde hesaplansın. "
+        "Sayıları boşluk ya da virgülle ayır, her satırı alt satıra yaz. Kesir (`1/2`) ve kök (`sqrt(2)`) yazılabilir.")
+    sek = st.tabs(["Kendi matrisin", "Vektörlerle dene (Gram-Schmidt)", "Özvektör mü?", "Teorem 6.2.1 ispatı"])
+
+    with sek[0]:
+        c1, c2 = st.columns([1, 2])
+        with c1:
+            hazir = st.selectbox("Hazır matris yükle", list(HAZIR))
+            metin = st.text_area("Matris A", HAZIR[hazir], height=120, key=f"mA_{hazir}")
+            ode = st.checkbox("X' = AX sistemini de çöz")
+            x0 = st.text_input("X(0) (isteğe bağlı, ör. 1 1 1)", "") if ode else ""
+            kuv = st.checkbox("Aᵏ formülünü bul")
+            ch = st.checkbox("Cayley-Hamilton ile A⁻¹")
+        with c2:
+            try:
+                A = matris_oku(metin)
+                X0 = sp.Matrix(satir_bol(x0)) if (ode and x0.strip()) else None
+                if X0 is not None and X0.rows != A.rows:
+                    raise ValueError("X(0) boyutu matrisle uyuşmuyor.")
+            except Exception as e:  # kullanıcı girişi hatalarını göster
+                st.error(f"Giriş okunamadı: {e}")
+            else:
+                formul("A = " + L(A))
+
+                def coz():
+                    if ch:
+                        cayley_hamilton_goster(A)
+                    r = kosegenlestir(A)
+                    if r and r.get("kosegen"):
+                        if ode:
+                            ode_goster(A, r, X0)
+                        if kuv:
+                            kuvvet_goster(A, r)
+                        ozet_goster(r)
+
+                anahtar = "isp_" + hashlib.md5(f"{metin}|{ode}|{x0}|{kuv}|{ch}".encode()).hexdigest()[:10]
+                adim_adim(anahtar, coz)
+
+    with sek[1]:
+        c1, c2 = st.columns([1, 2])
+        with c1:
+            metin = st.text_area("Vektörler (her satır bir vektör)", "1 1 1\n-1 0 1\n0 -1 1", height=120,
+                                 help="Varsayılan: kitaptaki Örnek 6.2.1'in özvektörleri")
+        with c2:
+            try:
+                vs = vektorler_oku(metin)
+                n = len(vs)
+                isim = list(range(1, n + 1))
+                formul(r",\quad ".join(f"P_{{{i}}} = {L(v)}" for i, v in zip(isim, vs)))
+                M = sp.Matrix.hstack(*vs)
+                bag = M.rank() == n
+                sagla(bag, f"rank$[P_1 \\cdots P_{n}] = {M.rank()}$ → vektörler lineer "
+                      + ("bağımsız." if bag else "**bağımlı**, Gram-Schmidt sıfır vektör üretir."))
+                baslik("İç çarpımlar")
+                for i in range(n):
+                    for j in range(i + 1, n):
+                        d, yazi = ic_carpim(vs[i], vs[j])
+                        formul(f"\\langle P_{{{i+1}}}, P_{{{j+1}}}\\rangle = {yazi} = {L(d)}"
+                               + (r"\;\;(\text{dik})" if d == 0 else r"\;\;(\text{dik değil})"))
+                if bag:
+                    baslik("Gram-Schmidt")
+                    Q = gram_schmidt_goster(vs, isim)
+                    for i in range(n):
+                        for j in range(i + 1, n):
+                            d, yazi = ic_carpim(Q[i], Q[j])
+                            formul(f"\\langle Q_{{{i+1}}}, Q_{{{j+1}}}\\rangle = {yazi} = {L(d)}")
+                    sagla(all(ic_carpim(Q[i], Q[j])[0] == 0 for i in range(n) for j in range(i + 1, n)),
+                          "Tüm $Q_i$'ler birbirine dik.")
+                    baslik("Birim yapma")
+                    U, normlar = normalize_goster(Q, isim)
+                    Qm = sp.Matrix.hstack(*U)
+                    formul("Q = " + birim_matris_yazi(Q, normlar) + r",\qquad Q^TQ = " + L(sadeM(Qm.T * Qm)))
+                    if Qm.rows == Qm.cols:
+                        sagla(sadeM(Qm.T * Qm) == sp.eye(n), "$Q^TQ = I$ → Q ortogonal matris.")
+                    else:
+                        sagla(sadeM(Qm.T * Qm) == sp.eye(n), "$Q^TQ = I$ → sütunlar ortonormal.")
+            except Exception as e:
+                st.error(f"Giriş okunamadı: {e}")
+
+    with sek[2]:
+        c1, c2 = st.columns([1, 2])
+        with c1:
+            metin = st.text_area("Matris A ", "4 -12 -3\n1 -3 -1\n1 -4 0", height=120)
+            vmetin = st.text_input("Vektör v", "3 1 1")
+        with c2:
+            try:
+                A = matris_oku(metin)
+                v = sp.Matrix(satir_bol(vmetin))
+                if v.rows != A.rows:
+                    raise ValueError("Vektör boyutu matrisle uyuşmuyor.")
+                if all(x == 0 for x in v):
+                    raise ValueError("Sıfır vektör özvektör olamaz.")
+                Av = sadeM(A * v)
+                formul("Av = " + L(A) + L(v) + " = " + L(Av))
+                i0 = next(i for i in range(v.rows) if v[i] != 0)
+                l = sade(Av[i0] / v[i0])
+                if sifir_mi(Av - l * v):
+                    sagla(True, f"$Av = {L(l)}\\cdot v$ → v bir özvektör, özdeğeri $\\lambda = {L(l)}$.")
+                else:
+                    st.error("Av, v'nin bir katı değil → v özvektör **değil**.")
+            except Exception as e:
+                st.error(f"Giriş okunamadı: {e}")
+
+    with sek[3]:
+        yaz(r"""
+**İddia:** S simetrik, $SP_1 = \lambda_1P_1$, $SP_2 = \lambda_2P_2$ ve $\lambda_1 \ne \lambda_2$ ise $P_1^TP_2 = 0$.
+
+**İspat:** $P_1^TSP_2$ sayısını iki yoldan hesaplayalım.
+- Sağdan: $P_1^T(SP_2) = P_1^T(\lambda_2P_2) = \lambda_2\,P_1^TP_2$
+- Soldan: $P_1^TSP_2 = P_1^TS^TP_2 = (SP_1)^TP_2 = \lambda_1\,P_1^TP_2$ $\quad(S = S^T$ burada kullanıldı$)$
+
+İkisi eşit olduğundan $(\lambda_2 - \lambda_1)P_1^TP_2 = 0$; $\lambda_1 \ne \lambda_2$ olduğu için $P_1^TP_2 = 0$. $\blacksquare$
+
+Aşağıda kendi matrisinle bu zinciri sayılarla kontrol edebilirsin. Simetrik olmayan bir matris girersen
+"soldan" hesabın neden tutmadığını görürsün.
+""")
+        c1, c2 = st.columns([1, 2])
+        with c1:
+            metin = st.text_area("Matris S", "3 2 4\n2 0 2\n4 2 3", height=120)
+        with c2:
+            try:
+                S = matris_oku(metin)
+                sim = S == S.T
+                formul("S = " + L(S) + r",\qquad S^T = " + L(S.T))
+                yaz("S simetrik **mi**? " + ("Evet." if sim else "**Hayır.**"))
+                ev = []
+                for val, _, vecs in S.eigenvects():
+                    if val.is_real is not True or sp.count_ops(val) > 15:
+                        continue
+                    ev.append((sade(val), tam_sayili(sadeM(vecs[0]))[0]))
+                if len(ev) < 2:
+                    st.warning("Kapalı formda en az iki farklı reel özdeğer bulunamadı.")
+                else:
+                    (l1, P1), (l2, P2) = ev[0], ev[1]
+                    formul(f"\\lambda_1 = {L(l1)},\\; P_1 = {L(P1)},\\qquad \\lambda_2 = {L(l2)},\\; P_2 = {L(P2)}")
+                    orta = sade((P1.T * S * P2)[0])
+                    sag_y = sade(l2 * (P1.T * P2)[0])
+                    sol_y = sade(((S.T * P1).T * P2)[0])
+                    formul(f"P_1^TSP_2 = {L(orta)}")
+                    formul(f"\\lambda_2 P_1^TP_2 = {L(l2)}\\cdot{par((P1.T * P2)[0])} = {L(sag_y)}")
+                    formul(f"(S^TP_1)^TP_2 = {L(sol_y)},\\qquad \\lambda_1 P_1^TP_2 = {L(l1)}\\cdot{par((P1.T * P2)[0])} = {L(sade(l1 * (P1.T * P2)[0]))}")
+                    d = (P1.T * P2)[0]
+                    if sim:
+                        sagla(d == 0, f"$(\\lambda_2 - \\lambda_1)P_1^TP_2 = {par(l2 - l1)}\\cdot{par(d)} = 0$ ve "
+                              f"$\\lambda_1 \\ne \\lambda_2$ → $P_1^TP_2 = {L(d)}$, özvektörler dik.")
+                    else:
+                        st.warning(f"S simetrik değil: $(S^TP_1)^TP_2 \\ne (SP_1)^TP_2$ olabildiği için zincir kopuyor. "
+                                   f"Burada $P_1^TP_2 = {L(d)}$" + (" ≠ 0, özvektörler dik değil." if d != 0 else "."))
+            except Exception as e:
+                st.error(f"Giriş okunamadı: {e}")
