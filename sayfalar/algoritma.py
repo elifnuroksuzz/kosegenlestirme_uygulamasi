@@ -177,6 +177,7 @@ def karakteristik():
         satir_satir("Her sütunda pivot seç (önce ±1).", "Pivotun altındaki elemanları satır işlemiyle sıfırla.",
                     "Satır değiştirince işaret değişir; satırı çarpınca sonda o sayıya böleriz.",
                     "Determinant = köşegendeki elemanların çarpımı.")
+        kod(karakteristik_matris, "λI − A (işaretlerin değiştiği yer)")
         kod(karakteristik_polinom, "Karakteristik polinom")
     with c2:
         dene_basligi("Matrisi yaz; satır işlemlerini ve polinomu görelim.")
