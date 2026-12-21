@@ -8,16 +8,20 @@ ANA DOSYA. Çalıştırma (bu klasörün içindeyken):
     streamlit run app.py
 VS Code'da ▶ (Run) ya da F5 ile de açılır; tarayıcıda http://localhost:8501 adresinde web ekranı gelir.
 
-Klasör yapısı:
-    app.py                     → ana menü (bu dosya)
-    cekirdek/                  → matematik motoru
-        yardimci.py            → semboller, LaTeX yazdırma, sağlama kutuları, iç çarpım, norm
-        giris.py               → kullanıcının yazdığı matris/vektörü okuma
-        satir_indirgeme.py     → Gauss-Jordan, satır işlemlerini kaydeder
-        kosegenlestirme.py     → özdeğer, özvektör, Gram-Schmidt, Q / P, tüm sağlamalar
-        uygulamalar.py         → X' = AX, Aᵏ, Cayley-Hamilton, kuadrik
-    sorular/                   → her çözümlü soru ayrı dosya (coz() + BILGI)
-    sayfalar/                  → konu.py, cozumlu_sorular.py, ispat.py
+HAZIR MATEMATİK KÜTÜPHANESİ YOK: hesapların hepsi cekirdek/ klasöründe elle yazıldı
+(sadece Python'un kendi fractions ve math modülleri). Streamlit sadece ekranı çizer.
+
+Klasör yapısı (anlatım sırası, temelden üste):
+    cekirdek/sayilar.py          → kesirler, karekök ayırma, c·√m sayıları
+    cekirdek/polinom.py          → polinom sınıfı, rasyonel kök teoremi (özdeğerler)
+    cekirdek/matris.py           → matris sınıfı, determinant (kofaktör açılımı)
+    cekirdek/satir_indirgeme.py  → Gauss-Jordan, özvektörler, rank, ters matris
+    cekirdek/ustel.py            → e^(λt) ve λᵏ toplamları
+    cekirdek/kosegenlestirme.py  → ANA ALGORİTMA ve tüm sağlamalar
+    cekirdek/uygulamalar.py      → X' = AX, Aᵏ, Cayley-Hamilton, kuadrik
+    cekirdek/latex.py, sunum.py  → ekrana yazma ve tasarım
+    sorular/                     → her çözümlü soru ayrı dosya (coz() + BILGI)
+    sayfalar/                    → konu.py, cozumlu_sorular.py, ispat.py
 """
 
 import streamlit as st

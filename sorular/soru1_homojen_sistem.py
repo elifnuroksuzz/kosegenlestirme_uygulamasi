@@ -1,15 +1,14 @@
 """Soru 1 (ANA SORU): Homojen diferansiyel denklem sistemi"""
 
-import sympy as sp
-
+from cekirdek.matris import Matris
 from cekirdek.kosegenlestirme import kosegenlestir, ozet_goster
 from cekirdek.uygulamalar import ode_goster
 
 
 def coz():
-    A = sp.Matrix([[4, -12, -3], [1, -3, -1], [1, -4, 0]])
+    A = Matris([[4, -12, -3], [1, -3, -1], [1, -4, 0]])
     r = kosegenlestir(A)
-    ode_goster(A, r, X0=sp.Matrix([1, 1, 1]))
+    ode_goster(A, r, X0=Matris.vektor([1, 1, 1]))
     ozet_goster(r)
 
 

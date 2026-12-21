@@ -1,52 +1,123 @@
-"""Gauss-Jordan satır indirgemesi; her adımda yapılan satır işlemlerini kaydeder."""
+"""GAUSS-JORDAN SATIR İNDİRGEMESİ ve ona dayanan işlemler.
 
-from cekirdek.yardimci import L, par, sade, sadeM
+Tek bir algoritma üç işi görür:
+  1. satir_indirge  → indirgenmiş satır eşelon form (her adımın satır işlemleri kaydedilir)
+  2. sifir_uzayi    → (λI - A)X = 0 sisteminin çözümleri = özvektörler
+  3. rank, ters     → bağımsızlık kontrolü ve P⁻¹ (aynı indirgeme [A | I] üzerinde)
+
+Elemanlar Fraction olduğu için bölmelerde yuvarlama hatası yoktur.
+"""
+
+from fractions import Fraction
+
+from cekirdek.latex import L, sayi_yazi
+from cekirdek.matris import Matris
+
 
 def _katsayi(c):
-    return "" if c == 1 else (par(c) if c.is_Add else L(c))
+    """Satır işlemi yazısındaki katsayı: 1 → '', 3 → '3', 1/2 → '\\frac{1}{2}'"""
+    return "" if c == 1 else sayi_yazi(c, buyuk=False)
 
+
+# =============================================================================
+# 1. GAUSS-JORDAN (adımları kaydederek)
+#    Her sütunda:
+#      a) pivot seç (tahtadaki gibi önce 1 ya da -1 olanı tercih et),
+#      b) gerekirse satır değiştir,
+#      c) pivot satırını pivota bölerek pivotu 1 yap,
+#      d) o sütundaki diğer tüm elemanları sıfırla:  Rᵢ → Rᵢ - f·Rₚ
+# =============================================================================
 
 def satir_indirge(M):
-    """Gauss-Jordan indirgemesi. Her pivot için yapılan satır işlemlerini kaydeder.
-    Dönüş: (indirgenmiş matris, pivot sütunları, [(işlemler, matris), ...])"""
-    M = sadeM(M)
-    satir, sutun = M.shape
+    """Dönüş: (indirgenmiş matris, pivot sütunları, [(işlemler, o andaki matris), ...])"""
+    M = M.kopya()
+    satir, sutun = M.satir_sayisi, M.sutun_sayisi
     adimlar, pivotlar = [], []
-    r = 0
+    r = 0                                            # sıradaki pivot satırı
     for c in range(sutun):
         if r >= satir:
             break
-        adaylar = [i for i in range(r, satir) if sade(M[i, c]) != 0]
-        if not adaylar:
+        adaylar = [i for i in range(r, satir) if M[i, c] != 0]
+        if not adaylar:                              # bu sütunda pivot yok → serbest değişken
             continue
-        # Tahtadaki gibi: pivotu 1 (ya da -1) olan satırı öne al, kesirle başlama
+
+        # a) pivot seçimi: 1, yoksa -1, yoksa ilk sıfırdan farklı eleman
         p = next((i for i in adaylar if M[i, c] == 1), None)
         if p is None:
             p = next((i for i in adaylar if M[i, c] == -1), adaylar[0])
         islemler = []
+
+        # b) satır değiştirme
         if p != r:
-            M.row_swap(r, p)
+            M.satir_degistir(r, p)
             islemler.append(f"R_{{{r+1}}} \\leftrightarrow R_{{{p+1}}}")
+
+        # c) pivotu 1 yap
         piv = M[r, c]
         if piv != 1:
-            carpan = sade(1 / piv)
-            M[r, :] = (M[r, :] * carpan).applyfunc(sade)
+            carpan = 1 / piv
+            M.satir_koy(r, [x * carpan for x in M.satir_al(r)])
             if carpan == -1:
                 islemler.append(f"R_{{{r+1}}} \\to -R_{{{r+1}}}")
             else:
                 islemler.append(f"R_{{{r+1}}} \\to {L(carpan)}\\,R_{{{r+1}}}")
+
+        # d) sütunun geri kalanını sıfırla
         for i in range(satir):
             if i == r:
                 continue
-            f = sade(M[i, c])
+            f = M[i, c]
             if f != 0:
-                M[i, :] = (M[i, :] - f * M[r, :]).applyfunc(sade)
-                if f.could_extract_minus_sign():
+                M.satir_koy(i, [a - f * b for a, b in zip(M.satir_al(i), M.satir_al(r))])
+                if f < 0:
                     islemler.append(f"R_{{{i+1}}} \\to R_{{{i+1}}} + {_katsayi(-f)}R_{{{r+1}}}")
                 else:
                     islemler.append(f"R_{{{i+1}}} \\to R_{{{i+1}}} - {_katsayi(f)}R_{{{r+1}}}")
+
         if islemler:
-            adimlar.append((islemler, M.copy()))
+            adimlar.append((islemler, M.kopya()))
         pivotlar.append(c)
         r += 1
     return M, pivotlar, adimlar
+
+
+# =============================================================================
+# 2. SIFIR UZAYI:  MX = 0 sisteminin temel çözümleri
+#    Pivot olmayan sütunlar serbest değişkendir. Her serbest değişkene sırayla 1,
+#    diğerlerine 0 verilir; pivot değişkenler indirgenmiş satırlardan okunur:
+#    x_pivot = - Σ R[i, serbest] · x_serbest
+# =============================================================================
+
+def sifir_uzayi(R, pivotlar):
+    """İndirgenmiş R matrisinden temel vektörleri ve serbest sütunları döndürür."""
+    n = R.sutun_sayisi
+    serbest = [j for j in range(n) if j not in pivotlar]
+    temel = []
+    for f in serbest:
+        v = [Fraction(0)] * n
+        v[f] = Fraction(1)
+        for i, pj in enumerate(pivotlar):
+            v[pj] = -R[i, f]
+        temel.append(Matris.vektor(v))
+    return temel, serbest
+
+
+# =============================================================================
+# 3. RANK VE TERS MATRİS
+# =============================================================================
+
+def rank(M):
+    """Pivot sayısı = bağımsız satır (sütun) sayısı."""
+    return len(satir_indirge(M)[1])
+
+
+def ters(M):
+    """[A | I] → Gauss-Jordan → [I | A⁻¹]. A tersinir değilse None."""
+    n = M.satir_sayisi
+    I = Matris.birim(n)
+    genis = Matris([M.satir_al(i) + I.satir_al(i) for i in range(n)])
+    R, pivotlar, _ = satir_indirge(genis)
+    if pivotlar[:n] != list(range(n)):              # sol taraf I olmadı → tersi yok
+        return None
+    return Matris([R.satir_al(i)[n:] for i in range(n)])
+

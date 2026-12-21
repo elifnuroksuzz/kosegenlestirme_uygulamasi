@@ -1,32 +1,42 @@
 """Soru 4: Kuadrik yüzeyin standart denklemi"""
 
-import sympy as sp
+from fractions import Fraction
 
 from cekirdek.kosegenlestirme import kosegenlestir
+from cekirdek.matris import Matris
 from cekirdek.uygulamalar import kuadrik_tur
 from cekirdek.yardimci import L, baslik, formul, sagla, yaz
 
+# Verilen denklemin sol tarafı: her terimin katsayısı (x², y², z², xy, yz, zx)
+SOL_TARAF = {"x^2": 2, "y^2": 2, "z^2": 4, "xy": 2, "yz": -2, "zx": -2}
+SAG_TARAF = Fraction(7)
+
+
+def karesel_form_katsayilari(A):
+    """XᵀAX'i açar: köşegen → kare terimler, Aᵢⱼ + Aⱼᵢ → çapraz terimler."""
+    return {"x^2": A[0, 0], "y^2": A[1, 1], "z^2": A[2, 2],
+            "xy": A[0, 1] + A[1, 0], "yz": A[1, 2] + A[2, 1], "zx": A[0, 2] + A[2, 0]}
+
 
 def coz():
-    x, y, z = sp.symbols("x y z")
-    sol = 2*x**2 + 2*y**2 + 4*z**2 + 2*x*y - 2*y*z - 2*z*x
-    sag = sp.Integer(7)
+    sag = SAG_TARAF
     baslik("Adım 0: Matris formuna yazma")
     yaz("Köşegene kare terimlerin katsayıları, köşegen dışına çapraz terim katsayısının **yarısı** yazılır "
         "($2xy \\to A_{12} = A_{21} = 1$).")
-    A = sp.Matrix([[2, 1, -1], [1, 2, -1], [-1, -1, 4]])
-    Xv = sp.Matrix([x, y, z])
+    A = Matris([[2, 1, -1], [1, 2, -1], [-1, -1, 4]])
+    Xv = Matris.vektor(["x", "y", "z"])
     formul("X^TAX = " + L(Xv.T) + L(A) + L(Xv) + " = 7")
-    sagla(sp.expand((Xv.T * A * Xv)[0] - sol) == 0, "$X^TAX$ açılınca verilen denklemin sol tarafı çıkıyor.")
+    sagla(karesel_form_katsayilari(A) == SOL_TARAF,
+          "$X^TAX$ açılınca verilen denklemin sol tarafı çıkıyor (her terimin katsayısı tek tek karşılaştırıldı).")
     r = kosegenlestir(A)
     baslik("Döndürme: X = QY")
-    ys = sp.symbols("y1:4")
-    Y = sp.Matrix(ys)
     yaz("$X = QY$ konursa $X^TAX = Y^T(Q^TAQ)Y = Y^TDY = \\lambda_1y_1^2 + \\lambda_2y_2^2 + \\lambda_3y_3^2$:")
-    yeni = sp.expand((Y.T * r["D"] * Y)[0])
-    formul(L(yeni) + " = 7")
-    kontrol = sp.expand((Xv.T * A * Xv)[0].subs(dict(zip([x, y, z], r["P"] * Y)), simultaneous=True))
-    sagla(sp.simplify(kontrol - yeni) == 0, "$X = QY$ yerine konunca çapraz terimler ($y_iy_j$) gerçekten kayboluyor.")
+    yeni = " + ".join(f"{L(l) if l != 1 else ''}y_{{{i+1}}}^2" for i, l in enumerate(r["ozd"]))
+    formul(yeni + " = 7")
+    QtAQ = r["P"].T * A * r["P"]
+    capraz_sifir = all(QtAQ[i, j] == 0 for i in range(3) for j in range(3) if i != j)
+    sagla(capraz_sifir, "$Q^TAQ$'nun köşegen dışı elemanları 0 → $X = QY$ yerine konunca çapraz terimler "
+          "($y_iy_j$) gerçekten kayboluyor.")
     standart = " + ".join(f"\\frac{{y_{i+1}^2}}{{{L(sag / l)}}}" for i, l in enumerate(r["ozd"]))
     formul(standart + " = 1")
     tur = kuadrik_tur(r["ozd"], sag)

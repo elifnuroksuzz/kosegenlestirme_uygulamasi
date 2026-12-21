@@ -1,12 +1,11 @@
 """Soru 3: Gram-Schmidt gerektiren simetrik matris"""
 
-import sympy as sp
-
+from cekirdek.matris import Matris
 from cekirdek.kosegenlestirme import kosegenlestir, ozet_goster
 
 
 def coz():
-    S = sp.Matrix([[3, 2, 4], [2, 0, 2], [4, 2, 3]])
+    S = Matris([[3, 2, 4], [2, 0, 2], [4, 2, 3]])
     r = kosegenlestir(S, ad="S")
     ozet_goster(r)
 

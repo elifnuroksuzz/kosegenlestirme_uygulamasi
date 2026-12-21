@@ -1,102 +1,83 @@
-"""Ortak yardımcılar: semboller, LaTeX yazdırma, sadeleştirme, sağlama kutuları,
-iç çarpım / norm / tam sayılı vektör."""
+"""ORTAK YARDIMCILAR: diğer dosyaların sık kullandığı küçük fonksiyonlar.
 
-from functools import reduce
+İçindekiler:
+  1. λ polinomu, köşegen matris kısayolu
+  2. İç çarpım ve norm (açık yazılışlarıyla birlikte)
+  3. Kesirli vektörü tam sayılı yapma (özvektörün katı yine özvektördür)
+  4. Birim vektörlü Q matrisini kitaptaki gibi yazma (-1/√2, 1/√6 ...)
+"""
 
-import sympy as sp
+from fractions import Fraction
 
-from cekirdek.sunum import baslik, formul, sagla, yaz
+from cekirdek.latex import L, par, vmat, sayi_yazi                # noqa: F401  (diğer dosyalar buradan alır)
+from cekirdek.matris import Matris, ic_carpim_degeri
+from cekirdek.polinom import Polinom
+from cekirdek.sayilar import Kok, ebob_listesi, ekok_listesi, karekok
+from cekirdek.sunum import baslik, formul, sagla, yaz              # noqa: F401
 
-# Ekran fonksiyonları sunum.py'de; eski importlar çalışsın diye buradan da verilir.
-DISA_AKTARILAN = (baslik, formul, sagla, yaz)
+# =============================================================================
+# 1. KISAYOLLAR
+# =============================================================================
 
-lam = sp.Symbol("lambda")
-t = sp.Symbol("t", real=True)
-k = sp.Symbol("k", integer=True, nonnegative=True)
-
-
-def L(x):
-    """Sympy nesnesini LaTeX'e çevirir. Tek başına kesirler büyük (dfrac),
-    matris içindekiler normal boy (satırlar üst üste binmesin)."""
-    if isinstance(x, sp.MatrixBase):
-        return sp.latex(x)
-    return sp.latex(x).replace(r"\frac", r"\dfrac")
-
-
-def birim_eleman(a, nr):
-    """a / ‖Q‖ değerini kitaptaki gibi yazar: -1/√5, 2/(3√5) ..."""
-    a, nr = sp.sympify(a), sp.sympify(nr)
-    if a == 0:
-        return "0"
-    if nr.is_rational or not a.is_rational:
-        return sp.latex(sade(a / nr))
-    c, kok = nr.as_coeff_Mul()  # nr = c * sqrt(m)
-    oran = sp.Rational(a) / c
-    pay, payda = sp.fraction(oran)
-    isaret = "-" if pay < 0 else ""
-    payda_yazi = (sp.latex(payda) if payda != 1 else "") + sp.latex(kok)
-    return f"{isaret}\\frac{{{abs(pay)}}}{{{payda_yazi}}}"
-
-
-def birim_matris_yazi(Q, normlar):
-    """Sütunları Q_i/‖Q_i‖ olan matrisi kitap biçiminde LaTeX olarak yazar."""
-    n = Q[0].rows
-    satirlar = [" & ".join(birim_eleman(Q[j][i], normlar[j]) for j in range(len(Q))) for i in range(n)]
-    return r"\begin{bmatrix}" + r" \\ ".join(satirlar) + r"\end{bmatrix}"
-
-
-def sade(x):
-    """Bir ifadeyi sadeleştirir (kökleri paydadan kurtarır)."""
-    return sp.radsimp(sp.simplify(x))
-
-
-def sadeM(M):
-    return sp.Matrix(M).applyfunc(sade)
-
-
-def sifir_mi(M):
-    """Matrisin tüm elemanları 0 mı?"""
-    return all(sade(sp.expand(x)) == 0 for x in sp.Matrix(M))
-
-
-def par(x):
-    """Negatif ya da toplam ise parantez içine alır: (-2), (λ-4)."""
-    x = sp.sympify(x)
-    s = L(x)
-    if x.is_Add or x.could_extract_minus_sign():
-        return r"\left(" + s + r"\right)"
-    return s
-
-
-def vmat(M):
-    """Determinant çizgileriyle matris: |a b; c d|"""
-    satirlar = [" & ".join(L(M[i, j]) for j in range(M.cols)) for i in range(M.rows)]
-    return r"\begin{vmatrix}" + r" \\ ".join(satirlar) + r"\end{vmatrix}"
-
-
-def ic_carpim(u, v):
-    """<u, v> değerini ve açık yazılışını döndürür."""
-    yazi = " + ".join(f"{par(a)}\\cdot {par(b)}" for a, b in zip(u, v))
-    return sade(sp.Matrix(u).dot(sp.Matrix(v))), yazi
-
-
-def norm(v):
-    """‖v‖ değerini ve kök içini döndürür."""
-    ic = " + ".join(f"{par(a)}^2" for a in v)
-    return sade(sp.sqrt(sp.Matrix(v).dot(sp.Matrix(v)))), ic
-
-
-def tam_sayili(v):
-    """Kesirli vektörü tam sayılı hâle getirir. (Özvektörün katı yine özvektördür.)"""
-    v = sp.Matrix(v)
-    if all(x.is_rational for x in v) and any(x != 0 for x in v):
-        payda = reduce(sp.ilcm, [sp.fraction(x)[1] for x in v], 1)
-        w = v * payda
-        bolen = reduce(sp.igcd, [int(x) for x in w if x != 0], 0)
-        w = w / bolen
-        return w, sp.Rational(payda, bolen)
-    return v, sp.Integer(1)
+lam = Polinom.lam()          # λ
 
 
 def kose(liste):
-    return sp.diag(*liste)
+    """D = diag(λ₁, λ₂, ...)"""
+    return Matris.kosegen(liste)
+
+
+# =============================================================================
+# 2. İÇ ÇARPIM VE NORM
+# =============================================================================
+
+def ic_carpim(u, v):
+    """<u, v> değerini ve açık yazılışını döndürür: (değer, '1·2 + (-1)·0 + ...')"""
+    yazi = " + ".join(f"{par(a)}\\cdot {par(b)}" for a, b in zip(u, v))
+    return ic_carpim_degeri(u, v), yazi
+
+
+def norm(v):
+    """‖v‖ = √<v, v>. Değer (Fraction ya da Kok) ve kök içinin yazılışı döner."""
+    ic = " + ".join(f"{par(a)}^2" for a in v)
+    return karekok(ic_carpim_degeri(v, v)), ic
+
+
+# =============================================================================
+# 3. TAM SAYILI VEKTÖR
+#    v = (1/2, -1, 3/4) → paydaların ekoku 4 ile çarp → (2, -4, 3)
+#    Sonra payların ebobuna böl (ortak çarpan varsa küçült).
+# =============================================================================
+
+def tam_sayili(v):
+    """Dönüş: (tam sayılı vektör, çarpılan sayı)."""
+    if all(x == 0 for x in v):
+        return v, 1
+    payda = ekok_listesi(x.denominator for x in v)
+    w = v * payda
+    bolen = ebob_listesi(x.numerator for x in w if x != 0)
+    return w / bolen, Fraction(payda, bolen)
+
+
+# =============================================================================
+# 4. BİRİM VEKTÖRLERİ KİTAPTAKİ GİBİ YAZMA
+#    a / ‖Q‖ ifadesi ‖Q‖ = c√m ise a/(c√m) olarak yazılır: -1/√2, 2/(3√5) ...
+# =============================================================================
+
+def birim_eleman(a, nr):
+    if a == 0:
+        return "0"
+    if not isinstance(nr, Kok):                        # norm tam sayı/kesir çıktıysa düz böl
+        return sayi_yazi(a / nr, buyuk=False)
+    oran = a / nr.c
+    pay, payda = abs(oran.numerator), oran.denominator
+    isaret = "-" if oran < 0 else ""
+    payda_yazi = (str(payda) if payda != 1 else "") + rf"\sqrt{{{nr.m}}}"
+    return f"{isaret}\\frac{{{pay}}}{{{payda_yazi}}}"
+
+
+def birim_matris_yazi(Q, normlar):
+    """Sütunları Qᵢ/‖Qᵢ‖ olan matrisi LaTeX olarak yazar."""
+    n = Q[0].satir_sayisi
+    satirlar = [" & ".join(birim_eleman(Q[j][i], normlar[j]) for j in range(len(Q))) for i in range(n)]
+    return r"\begin{bmatrix}" + r" \\ ".join(satirlar) + r"\end{bmatrix}"

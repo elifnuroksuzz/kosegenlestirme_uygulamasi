@@ -1,13 +1,12 @@
 """Soru 5: Simetrik olmayan matris ve Aᵏ"""
 
-import sympy as sp
-
+from cekirdek.matris import Matris
 from cekirdek.kosegenlestirme import kosegenlestir
 from cekirdek.uygulamalar import kuvvet_goster
 
 
 def coz():
-    A = sp.Matrix([[2, -1, 1], [-2, 2, -3], [-2, -2, 1]])
+    A = Matris([[2, -1, 1], [-2, 2, -3], [-2, -2, 1]])
     r = kosegenlestir(A)
     kuvvet_goster(A, r)
 
