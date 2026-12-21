@@ -245,7 +245,7 @@ def ust_ucgene_indir(M):
     """Köşegenin altını elementer satır işlemleriyle sıfırlar.
 
     Dönüş: (U, adımlar, bölen)   ve   det(M) = (U'nun köşegen çarpımı) / bölen
-      adımlar: [(işlemler, o andaki matris), ...]
+      adımlar: [([tek işlem], o andaki matris), ...]  (her satır işlemi ayrı adım)
       işlem:   ("degistir", i, j)            Rᵢ ↔ Rⱼ
                ("ekle", i, j, k)             Rᵢ → Rᵢ + k·Rⱼ
                ("carp_ekle", i, j, c, k)     Rᵢ → c·Rᵢ + k·Rⱼ   (pivot polinomsa; det c katına çıkar)
@@ -261,27 +261,24 @@ def ust_ucgene_indir(M):
         p = next((i for i in adaylar if _sabit(U[i, c]) in (1, -1)), None)
         if p is None:
             p = next((i for i in adaylar if _sabit(U[i, c]) is not None), adaylar[0])
-        islemler = []
         if p != c:                                        # satır değiştir → işaret değişir
             U.satir_degistir(c, p)
             bolen = -bolen
-            islemler.append(("degistir", c, p))
+            adimlar.append(([("degistir", c, p)], U.kopya()))
         piv = U[c, c]
         piv_sayi = _sabit(piv)
-        for i in range(c + 1, n):                         # pivotun altını sıfırla
+        for i in range(c + 1, n):                         # pivotun altını tek tek sıfırla
             a = U[i, c]
             if a == 0:
                 continue
             if piv_sayi is not None:                      # Rᵢ → Rᵢ - (a/pivot)·R_c
                 k = -a / piv_sayi if not isinstance(a, Polinom) else a * (-1 / piv_sayi)
                 U.satir_koy(i, [x + k * y for x, y in zip(U.satir_al(i), U.satir_al(c))])
-                islemler.append(("ekle", i, c, k))
+                adimlar.append(([("ekle", i, c, k)], U.kopya()))
             else:                                         # Rᵢ → pivot·Rᵢ - a·R_c
                 U.satir_koy(i, [piv * x - a * y for x, y in zip(U.satir_al(i), U.satir_al(c))])
                 bolen = bolen * piv
-                islemler.append(("carp_ekle", i, c, piv, -a))
-        if islemler:
-            adimlar.append((islemler, U.kopya()))
+                adimlar.append(([("carp_ekle", i, c, piv, -a)], U.kopya()))
     return U, adimlar, bolen
 
 

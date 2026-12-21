@@ -20,7 +20,7 @@ from cekirdek.latex import (
     carpanli_yazi, dogrusal_yazi, ikinci_derece_kok_yazi, kuvvet_yazi, ustel_yazi,
 )
 from cekirdek.matris import Matris, ic_carpim_degeri, ust_ucgene_indir
-from cekirdek.polinom import Polinom, bol, ebob, ikinci_derece_kokler, rasyonel_kokler, sayisal_kokler
+from cekirdek.polinom import Polinom, bol, ikinci_derece_kokler, rasyonel_kokler, sayisal_kokler
 from cekirdek.satir_indirgeme import satir_indirge, sifir_uzayi, ters
 from cekirdek.sunum import basari, bilgi, hata, renkli, uyari
 from cekirdek.ustel import UstelToplam
@@ -41,96 +41,6 @@ def karakteristik_matris(A):
 
 def karakteristik_polinom(A):
     return karakteristik_matris(A).det()
-
-
-def _ortak_carpan_bul(M):
-    """Derste yapıldığı gibi (3x3): bir satır ya da sütun işlemiyle tüm elemanları aynı
-    (λ - r) çarpanını içeren bir satır/sütun oluşturmaya çalışır.
-    Bütün adayları dener, en sade olanı seçer. Bulamazsa None.
-
-    Bir satırın ortak çarpanı = elemanlarının polinom ebobu (Öklid algoritması)."""
-    adaylar = []
-    for tur in ("R", "C"):                               # R: satır, C: sütun işlemi
-        X = M if tur == "R" else M.T
-        for i in range(3):
-            secenekler = [(None, 0)] + [(j, s) for j in range(3) if j != i for s in (1, -1)]
-            for j, s in secenekler:
-                # yeni satır: Rᵢ  ya da  Rᵢ ± Rⱼ
-                yeni = X.satir_al(i) if j is None else [a + s * b for a, b in zip(X.satir_al(i), X.satir_al(j))]
-                if all(e == 0 for e in yeni):
-                    continue
-                g = Polinom([0])
-                for e in yeni:
-                    g = ebob(g, e)
-                if g.derece() < 1:                       # ortak çarpan yok
-                    continue
-                # her eleman g'nin sabit katı olmalı: e = kalan · g
-                kalan = []
-                for e in yeni:
-                    bolum, artik = bol(e, g)
-                    if not artik.sifir_mi() or not bolum.sabit_mi():
-                        break
-                    kalan.append(bolum.k[0])
-                else:
-                    if not any(abs(e) == 1 for e in kalan if e != 0):
-                        continue
-                    puan = (sum(1 for e in kalan if e != 0), j is not None, tur == "C")
-                    adaylar.append((puan, tur, i, j, s, g, kalan))
-    if not adaylar:
-        return None
-    return min(adaylar, key=lambda a: a[0])
-
-
-def _ortak_carpan_goster(M):
-    """Ortak çarpan yöntemiyle det(λI - A) hesabını tahtaya yazar. Başarırsa True."""
-    aday = _ortak_carpan_bul(M)
-    if aday is None:
-        return False
-    _, tur, i, j, s, g, kalan = aday
-    diger = "C" if tur == "R" else "R"
-    X = M.kopya() if tur == "R" else M.T
-    yaz("Derste yapıldığı gibi: bir satır/sütun işlemiyle **ortak çarpan** oluşturup dışarı alıyoruz "
-        "($\\det A = \\det A^T$ olduğu için sütun işlemi de serbest), sonra sıfır üretip o satıra göre açıyoruz.")
-    goster = (lambda Y: Y) if tur == "R" else (lambda Y: Y.T)
-    formul(r"\det(\lambda I - A) = " + vmat(M))
-
-    # 1) satır/sütun işlemi
-    if j is not None:
-        X.satir_koy(i, [a + s * b for a, b in zip(X.satir_al(i), X.satir_al(j))])
-        isaret = "+" if s > 0 else "-"
-        islem = f"{tur}_{{{i+1}}} \\to {tur}_{{{i+1}}} {isaret} {tur}_{{{j+1}}}"
-        formul("= " + vmat(goster(X)) + r"\qquad" + renkli(r"(" + islem + r")", "islem"))
-
-    # 2) ortak çarpanı dışarı al
-    X.satir_koy(i, [Polinom([c]) for c in kalan])
-    gL = renkli(par(g), "ozdeger")
-    formul("= " + gL + vmat(goster(X)) + r"\qquad(\text{ortak çarpan dışarı})")
-
-    # 3) sıfır üret: pivot olarak ±1 olan sütunu kullan
-    pv = next(c for c in range(3) if abs(kalan[c]) == 1)
-    islemler = []
-    for q in range(3):
-        if q != pv and kalan[q] != 0:
-            kat = kalan[q] / kalan[pv]
-            X.sutun_koy(q, [a - kat * b for a, b in zip(X.sutun_al(q), X.sutun_al(pv))])
-            isaret = "-" if kat > 0 else "+"
-            k_yazi = "" if abs(kat) == 1 else L(abs(kat))
-            islemler.append(f"{diger}_{{{q+1}}} \\to {diger}_{{{q+1}}} {isaret} {k_yazi}{diger}_{{{pv+1}}}")
-    if islemler:
-        formul("= " + gL + vmat(goster(X)) + r"\qquad" + renkli(r"(" + r",\; ".join(islemler) + r")", "islem"))
-
-    # 4) tek elemanı kalan satıra göre aç
-    minor = X.minor(i, pv)
-    isaret_us = i + pv + 2
-    if tur == "C":
-        minor = minor.T
-    yon = "satırına" if tur == "R" else "sütununa"
-    yaz(f"Şimdi {i+1}. {yon} göre açıyoruz (o satırda tek sıfır olmayan eleman kaldı):")
-    formul("= " + gL + f"\\cdot (-1)^{{{isaret_us}}}\\cdot {par(kalan[pv])}" + vmat(minor))
-    md = minor.det() * ((-1) ** isaret_us * kalan[pv])
-    formul("= " + gL + par(md))
-    sagla(g * md - M.det() == 0, "Ortak çarpan yöntemiyle bulunan sonuç, elementer satır işlemleriyle (üst üçgen) bulunan sonuçla aynı.")
-    return True
 
 
 def islem_yazi(islem):
@@ -189,9 +99,12 @@ def karakteristik_goster(A):
     n = A.satir_sayisi
     M = karakteristik_matris(A)
     p = M.det()
-    formul(r"\lambda I - A = " + L(M))
-    if not (n == 3 and _ortak_carpan_goster(M)):        # 3x3'te önce tahtadaki ortak çarpan yöntemi
-        ucgen_goster(M)
+    birim_l = Matris([[lam if i == j else Polinom([0]) for j in range(n)] for i in range(n)])
+    yaz("$\\lambda I - A$: köşegende $\\lambda - a_{ii}$, diğer bütün elemanların **işareti değişir** ($-a_{ij}$).")
+    formul(r"\lambda I - A = " + L(birim_l) + " - " + L(A) + " = " + L(M))
+    ucgen_goster(M)                                     # elementer satır işlemleriyle üst üçgen
+    sagla(p.k[n - 1] == -A.iz(),
+          f"$\\lambda^{{{n-1}}}$ katsayısı $= {L(p.k[n-1])}$ ve $-\\mathrm{{iz}}(A) = {L(-A.iz())}$ (polinomun kontrolü).")
     kokler, kalan = carpanlari(p)
     formul("= " + L(p) + " = " + carpanli_yazi(kokler, kalan))
     return p
@@ -238,12 +151,16 @@ def ozvektor_goster(A, l, sayac):
     denk = [f"{xs[pj]} = " + dogrusal_yazi([-R[i, f] for f in serbest], [xs[f] for f in serbest])
             for i, pj in enumerate(piv)]
     if denk:
-        formul(r",\qquad ".join(denk))
+        yaz("İndirgenmiş matristen **denklemler**:")
+        formul(r"\begin{cases}" + r" \\ ".join(denk) + r"\end{cases}")
     yaz("Serbest değişken(ler): " + ", ".join(f"${xs[f]}$" for f in serbest)
         + f"  →  {len(serbest)} bağımsız özvektör.")
     genel = Matris.vektor([dogrusal_yazi([v[r] for v in temel], [xs[f] for f in serbest]) for r in range(n)])
     formul("X = " + L(Matris.vektor(xs)) + " = " + L(genel) + " = "
            + " + ".join(f"{xs[f]}{L(v)}" for f, v in zip(serbest, temel)))
+    parametreler = ", ".join(xs[f] for f in serbest)
+    formul(r"\text{Ç}_{\lambda = " + L(l) + r"} = \left\{\, " + " + ".join(f"{xs[f]}{L(v)}" for f, v in zip(serbest, temel))
+           + r" \;:\; " + parametreler + r" \in \mathbb{R} \,\right\}")
 
     # Kesirden kurtar ve her özvektörü AP = λP ile kontrol et
     sonuc = []
@@ -388,6 +305,9 @@ def kosegenlestir(A, ad="A"):
         return None
     sirali = sorted(kokler)
     ozd = [r for r in sirali for _ in range(kokler[r])]       # katlı kökler tekrar yazılır
+    kok_kume = r",\; ".join(L(r) for r in sirali)
+    formul(r"\Delta_A(\lambda) = 0 \;\Rightarrow\; " + carpanli_yazi(kokler, kalan) + r" = 0"
+           + r"\;\Rightarrow\; \text{Ç} = \{" + kok_kume + r"\}")
     formul(r"\det(\lambda I - A) = 0 \;\Rightarrow\; "
            + renkli(r",\;\; ".join(f"\\lambda_{{{i+1}}} = {L(l)}" for i, l in enumerate(ozd)), "ozdeger"))
 

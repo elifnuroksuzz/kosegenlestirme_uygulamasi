@@ -29,7 +29,8 @@ def _katsayi(c):
 # =============================================================================
 
 def satir_indirge(M):
-    """Dönüş: (indirgenmiş matris, pivot sütunları, [(işlemler, o andaki matris), ...])"""
+    """Dönüş: (indirgenmiş matris, pivot sütunları, [([tek işlem], o andaki matris), ...])
+    Her satır işlemi ayrı bir adım olarak kaydedilir (tahtadaki gibi tek tek)."""
     M = M.kopya()
     satir, sutun = M.satir_sayisi, M.sutun_sayisi
     adimlar, pivotlar = [], []
@@ -45,12 +46,10 @@ def satir_indirge(M):
         p = next((i for i in adaylar if M[i, c] == 1), None)
         if p is None:
             p = next((i for i in adaylar if M[i, c] == -1), adaylar[0])
-        islemler = []
-
         # b) satır değiştirme
         if p != r:
             M.satir_degistir(r, p)
-            islemler.append(f"R_{{{r+1}}} \\leftrightarrow R_{{{p+1}}}")
+            adimlar.append(([f"R_{{{r+1}}} \\leftrightarrow R_{{{p+1}}}"], M.kopya()))
 
         # c) pivotu 1 yap
         piv = M[r, c]
@@ -58,9 +57,9 @@ def satir_indirge(M):
             carpan = 1 / piv
             M.satir_koy(r, [x * carpan for x in M.satir_al(r)])
             if carpan == -1:
-                islemler.append(f"R_{{{r+1}}} \\to -R_{{{r+1}}}")
+                adimlar.append(([f"R_{{{r+1}}} \\to -R_{{{r+1}}}"], M.kopya()))
             else:
-                islemler.append(f"R_{{{r+1}}} \\to {L(carpan)}\\,R_{{{r+1}}}")
+                adimlar.append(([f"R_{{{r+1}}} \\to {L(carpan)}\\,R_{{{r+1}}}"], M.kopya()))
 
         # d) sütunun geri kalanını sıfırla
         for i in range(satir):
@@ -70,12 +69,10 @@ def satir_indirge(M):
             if f != 0:
                 M.satir_koy(i, [a - f * b for a, b in zip(M.satir_al(i), M.satir_al(r))])
                 if f < 0:
-                    islemler.append(f"R_{{{i+1}}} \\to R_{{{i+1}}} + {_katsayi(-f)}R_{{{r+1}}}")
+                    islem = f"R_{{{i+1}}} \\to R_{{{i+1}}} + {_katsayi(-f)}R_{{{r+1}}}"
                 else:
-                    islemler.append(f"R_{{{i+1}}} \\to R_{{{i+1}}} - {_katsayi(f)}R_{{{r+1}}}")
-
-        if islemler:
-            adimlar.append((islemler, M.kopya()))
+                    islem = f"R_{{{i+1}}} \\to R_{{{i+1}}} - {_katsayi(f)}R_{{{r+1}}}"
+                adimlar.append(([islem], M.kopya()))
         pivotlar.append(c)
         r += 1
     return M, pivotlar, adimlar

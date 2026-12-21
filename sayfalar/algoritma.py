@@ -185,9 +185,14 @@ def karakteristik():
             if not A.kare_mi():
                 raise ValueError("kare matris girilmeli")
             M = karakteristik_matris(A)
-            formul(r"\lambda I - A = " + L(M))
-            p = ucgen_goster(M)
             n = A.satir_sayisi
+            birim_l = Matris([[Polinom.lam() if i == j else Polinom([0]) for j in range(n)] for i in range(n)])
+            st.markdown("Köşegende λ − aᵢᵢ, diğer bütün elemanların **işareti değişir** (−aᵢⱼ).")
+            formul(r"\lambda I - A = " + L(birim_l) + " - " + L(A) + " = " + L(M))
+            p = ucgen_goster(M)
+            kokler, kalan = rasyonel_kokler(p)
+            if kokler:
+                formul(r"\Delta_A(\lambda) = 0 \;\Rightarrow\; \text{Ç} = \{" + r",\; ".join(L(r) for r in sorted(kokler)) + r"\}")
             sagla(p.k[n - 1] == -A.iz(), f"$\\lambda^{{{n-1}}}$ katsayısı $= {L(p.k[n-1])} = -\\mathrm{{iz}}(A)$")
             sagla(p.deger(0) == (-1) ** n * A.det(), f"$\\Delta(0) = {L(p.deger(0))} = (-1)^{{{n}}}\\det A$")
         except ValueError as e:
@@ -250,8 +255,8 @@ def ozdegerler():
             kalan = bol(p, urun)[0]
             if kokler:
                 formul("p(\\lambda) = " + carpanli_yazi(kokler, kalan))
-                formul(r"\text{kökler: } " + r",\; ".join(f"{L(r)}" + (f"\\;(\\times {m})" if m > 1 else "")
-                                                          for r, m in sorted(kokler.items())))
+                formul(r"p(\lambda) = 0 \;\Rightarrow\; \text{Ç} = \{" + r",\; ".join(L(r) for r in sorted(kokler)) + r"\}"
+                       + r"\qquad (" + r",\; ".join(f"{L(r)}: {m}\\text{{ kez}}" for r, m in sorted(kokler.items())) + ")")
             if not kalan.sabit_mi():
                 st.warning(f"Rasyonel kökü olmayan parça kaldı: ${polinom_yazi(kalan)}$ → kalan kökler √ ya da karmaşık.")
             sagla(urun * kalan == p, "Çarpanlar geri çarpılınca polinomun kendisi çıkıyor.")
