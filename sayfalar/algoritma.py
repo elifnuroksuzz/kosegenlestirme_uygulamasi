@@ -21,7 +21,7 @@ from cekirdek.kosegenlestirme import (
 from cekirdek.latex import L, carpanli_yazi, polinom_yazi
 from cekirdek.matris import Matris
 from cekirdek.polinom import Polinom, bol, rasyonel_kokler
-from cekirdek.satir_indirgeme import satir_indirge, sifir_uzayi, ters
+from cekirdek.satir_indirgeme import satir_indirge, ters
 from cekirdek.sayilar import Kok, ekok_listesi, karekok_ayir, sayi_oku
 from cekirdek.sunum import formul, sagla, sayfa_basligi
 from cekirdek.uygulamalar import k_icin, kuvvet_matrisi_yazi
@@ -61,11 +61,7 @@ def kod(nesne, baslik=None):
 
 
 def satir_satir(*maddeler):
-    st.markdown("#### 🔎 Satır satır\n" + "\n".join(f"{i}. {m}" for i, m in enumerate(maddeler, 1)))
-
-
-def soyle(metin):
-    st.info("🎤 **Anlatırken:** " + metin)
+    st.markdown("#### 🔎 Kısaca\n" + "\n".join(f"{i}. {m}" for i, m in enumerate(maddeler, 1)))
 
 
 def dene_basligi(metin=""):
@@ -114,9 +110,7 @@ def importlari_tara():
 
 def genel_bakis():
     fikir("""
-    Bu sayfa köşegenleştirme algoritmasını **temelden üste** anlatır. Önce küçük yapı taşlarını yazdık
-    (kesir, polinom, matris), sonra onları birleştirip algoritmayı kurduk. Her sekmede sırayla
-    **fikir → formül → gerçek kod → satır satır açıklama → dene** var.
+    Köşegenleştirmeyi **hazır kütüphane olmadan** yaptık. Her sekme bir adım: fikir → formül → kod → dene.
     """)
     formuller(r"P^{-1}AP = D \qquad (\text{P: özvektörler},\; D: \text{özdeğerler})")
     st.markdown("#### 🗺️ Algoritmanın akışı")
@@ -160,22 +154,6 @@ def genel_bakis():
     sagla(not kullanilan_yasak,
           "Hesap için hiçbir hazır matematik kütüphanesi yok (" + ", ".join(f"`{y}`" for y in YASAK) + " kodda geçmiyor).")
 
-    st.markdown("#### 🧱 Kendi yazdığımız dosyalar (anlatım sırası)")
-    st.markdown("""
-| Sekme | Dosya | İçinde ne var |
-|:-:|---|---|
-| 1 | `cekirdek/sayilar.py` | sayı okuma, kesir, karekök ayırma, `Kok` sınıfı (c·√m) |
-| 2 | `cekirdek/polinom.py` | `Polinom` sınıfı, uzun bölme, ebob, rasyonel kök teoremi |
-| 3 | `cekirdek/matris.py` | `Matris` sınıfı, çarpım, transpoz, iz, determinant |
-| 4–5 | `cekirdek/kosegenlestirme.py` | karakteristik polinom, özdeğerler, ana algoritma |
-| 6 | `cekirdek/satir_indirgeme.py` | Gauss-Jordan, sıfır uzayı (özvektörler), rank, ters matris |
-| 7 | `cekirdek/kosegenlestirme.py` | Gram-Schmidt, normalizasyon |
-| 9 | `cekirdek/ustel.py`, `uygulamalar.py` | e^(λt) ve λᵏ toplamları, Aᵏ, X' = AX |
-| – | `latex.py`, `sunum.py` | sadece ekrana yazma (formüller, renkler) |
-""")
-    soyle("Hazır kütüphane kullanmadığımız için önce bir matris sınıfı, bir polinom sınıfı yazdık. "
-          "Matris sınıfı elemanların sadece toplanıp çarpılabilmesini istiyor; bu yüzden aynı kod "
-          "hem sayılarla hem de λ'lı polinomlarla çalışıyor.")
 
 
 # =============================================================================
@@ -184,24 +162,17 @@ def genel_bakis():
 
 def kesirler():
     fikir("""
-    Bilgisayar ondalık sayıları **yaklaşık** tutar: `0.1 + 0.2 = 0.30000000000000004`. Matris işlemlerinde bu
-    küçük hatalar birikir; 0 çıkması gereken yerde `1e-16` çıkar ve "P⁻¹AP köşegen mi?" kontrolü bozulur.
-    Bu yüzden her sayıyı **kesir** olarak (pay ve payda tam sayı) tutuyoruz. Python'un kendi içinde gelen
-    `fractions.Fraction` bunu yapar; dışarıdan bir şey kurmaya gerek yok.
+    Bilgisayar ondalık sayıları **yaklaşık** tutar, hatalar birikir. Bu yüzden her sayıyı **kesir** olarak tutuyoruz (Python'un kendi `fractions` modülü).
     """)
     formuller(r"\frac{a}{b} + \frac{c}{d} = \frac{ad + bc}{bd},\qquad "
               r"\frac{a}{b}\cdot\frac{c}{d} = \frac{ac}{bd},\qquad \frac{6}{8} = \frac{3}{4}\;(\text{ebob ile sadeleşir})")
     c1, c2 = st.columns([1.15, 1])
     with c1:
         st.markdown("#### 💻 Kod")
-        kod(sayi_oku, "Kullanıcının yazdığı sayıyı okumak")
-        satir_satir(
-            "Yazılan metnin başındaki/sonundaki boşluklar atılır, `−` işareti `-` yapılır.",
-            "`√` yazıldıysa kabul edilmez (bu sürüm kesirle çalışıyor).",
-            "`Fraction('1/2')`, `Fraction('0.25')` → tam kesir: 0.25 otomatik olarak 1/4 olur.",
-            "Sayı değilse anlaşılır bir hata mesajı verilir.")
-        soyle("Bütün hesaplar kesirle yapıldığı için sonuçlar defterdeki gibi çıkıyor ve sağlamalar "
-              "'yaklaşık' değil, tam olarak sıfır veriyor.")
+        st.code("from fractions import Fraction\n\n"
+                "0.1 + 0.2                          # 0.30000000000000004  (yaklaşık)\n"
+                "Fraction(1, 10) + Fraction(2, 10)  # 3/10                 (tam)", language="python")
+        satir_satir('Ondalık: küçük hatalar birikir.', 'Kesir: pay ve payda tam sayı, sonuç tam.', 'Bütün hesaplar kesirle yapılıyor.')
     with c2:
         dene_basligi("İki sayı yaz (`1/3`, `-2`, `0.25` gibi).")
         try:
@@ -231,9 +202,7 @@ def kesirler():
 
 def polinomlar():
     fikir("""
-    Karakteristik polinom için λ'lı ifadelerle işlem yapmamız gerekiyor. Polinomu **katsayı listesi** olarak
-    tutuyoruz: `[a₀, a₁, a₂]` = a₀ + a₁λ + a₂λ². Toplamada aynı dereceli katsayılar toplanır; çarpmada her terim
-    her terimle çarpılır ve λⁱ·λʲ = λ^(i+j) olduğu için sonuç **i+j** numaralı yere eklenir.
+    Polinomu **katsayı listesi** olarak tutuyoruz: `[a₀, a₁, a₂]` = a₀ + a₁λ + a₂λ².
     """)
     formuller(r"\Big(\sum_i a_i\lambda^i\Big)\Big(\sum_j b_j\lambda^j\Big) = \sum_{i,j} a_i b_j\,\lambda^{i+j}",
               r"p(x) = a_0 + x\big(a_1 + x(a_2 + \cdots)\big) \qquad (\text{Horner: değer hesabı})")
@@ -241,14 +210,7 @@ def polinomlar():
     with c1:
         st.markdown("#### 💻 Kod")
         kod(Polinom.__mul__, "Polinom çarpımı")
-        satir_satir(
-            "Çarpılan şey sayı ya da polinom değilse (ör. matris) Python'a 'öbürüne sor' denir.",
-            "Sonuç için sıfırlarla dolu bir liste açılır; uzunluğu iki polinomun terim sayılarından bir eksik.",
-            "İç içe iki döngü: i. katsayı ile j. katsayı çarpılır, **i+j** numaralı yere eklenir.",
-            "Sonuç yeni bir Polinom olarak döner (baştaki sıfırlar kurucu fonksiyonda atılır).")
-        kod(Polinom.deger, "Değer hesabı (Horner)")
-        soyle("Python'da `*` işaretini kendi sınıfımız için `__mul__` ile tanımladık; böylece kodun geri kalanında "
-              "`p * q` yazmak yetiyor, tıpkı sayılardaki gibi.")
+        satir_satir('Her terim her terimle çarpılır.', 'λⁱ · λʲ = λ^(i+j) → sonuç i+j numaralı yere eklenir.', 'Böylece kodda `p * q` yazmak yetiyor.')
     with c2:
         dene_basligi()
         try:
@@ -271,10 +233,7 @@ def polinomlar():
 
 def determinant():
     fikir("""
-    Matris, satırlardan oluşan bir liste: `[[1, 2], [3, 4]]`. Determinantı **kofaktör açılımıyla** buluyoruz:
-    birinci satırdaki her eleman, kendi satırı ve sütunu silinince kalan **küçük matrisin** determinantıyla
-    çarpılır; işaretler sırayla + − + −. Küçük matrisin determinantı yine **aynı fonksiyonla** bulunur
-    (fonksiyon kendini çağırır); 2×2'ye inince ad − bc kullanılır.
+    **Kofaktör açılımı:** birinci satırdaki her eleman × kendi küçük matrisinin determinantı, işaretler + − +.
     """)
     formuller(r"\det A = \sum_{j=1}^{n} (-1)^{1+j}\, a_{1j}\, \det M_{1j},\qquad "
               r"\begin{vmatrix} a & b \\ c & d \end{vmatrix} = ad - bc",
@@ -283,18 +242,7 @@ def determinant():
     with c1:
         st.markdown("#### 💻 Kod")
         kod(Matris.det, "Determinant")
-        satir_satir(
-            "Kare değilse hata: determinant sadece kare matriste var.",
-            "1×1 ise tek eleman; 2×2 ise doğrudan ad − bc.",
-            "Daha büyükse birinci satırdaki her eleman için: eleman 0 ise o terim zaten 0, atla.",
-            "İşaret: j çiftse +, tekse − (yani + − + − sırası).",
-            "`self.minor(0, j).det()` → 1. satır ve j. sütun silinmiş matrisin determinantı (**kendini çağırıyor**).",
-            "Hepsi toplanır.")
-        with st.expander("Minör ve matris çarpımı kodu"):
-            kod(Matris.minor)
-            kod(Matris.__mul__)
-        soyle("Bu fonksiyon sadece +, − ve × kullanıyor. O yüzden bir sonraki adımda elemanları polinom olan "
-              "λI − A matrisinde de hiç değiştirmeden çalışacak.")
+        satir_satir('2×2 ise ad − bc.', 'Büyükse birinci satıra göre açılır.', 'Küçük matris için fonksiyon **kendini çağırır**.', 'Sadece +, −, × kullanır → polinomlarla da çalışır.')
     with c2:
         dene_basligi()
         try:
@@ -328,9 +276,7 @@ def determinant():
 
 def karakteristik():
     fikir("""
-    λI − A matrisinin elemanları artık sayı değil, **polinom**: köşegende (λ − aᵢᵢ), diğer yerlerde −aᵢⱼ.
-    Determinant kodu sadece +, −, × kullandığı için Polinom elemanlarla da **hiç değişmeden** çalışır.
-    Ayrı bir "karakteristik polinom algoritması" yazmaya gerek kalmadı: iki satırlık fonksiyon yetti.
+    λI − A'nın elemanları polinom. **Aynı determinant kodu** hiç değişmeden çalışır.
     """)
     formuller(r"\Delta_A(\lambda) = \det(\lambda I - A) = \lambda^n - \mathrm{iz}(A)\,\lambda^{n-1} + \cdots + (-1)^n \det A")
     c1, c2 = st.columns([1.15, 1])
@@ -338,12 +284,7 @@ def karakteristik():
         st.markdown("#### 💻 Kod")
         kod(karakteristik_matris, "λI − A matrisi")
         kod(karakteristik_polinom, "det(λI − A)")
-        satir_satir(
-            "`lam` = λ polinomu (`Polinom([0, 1])`, yani 0 + 1·λ).",
-            "i = j (köşegen) ise λ − aᵢᵢ, değilse 0 − aᵢⱼ yazılır; hepsi Polinom türünde.",
-            "`.det()` 3. sekmedeki determinant fonksiyonunun aynısı; elemanlar polinom olduğu için sonuç da polinom.")
-        soyle("Ders sayfasında 3×3 için 'ortak çarpan' yöntemi de tahtadaki gibi gösteriliyor; "
-              "her seferinde bu düz açılımla karşılaştırılıp sağlanıyor.")
+        satir_satir('Köşegende λ − aᵢᵢ, diğer yerlerde −aᵢⱼ.', 'Determinantı alınca polinom çıkar.')
     with c2:
         dene_basligi()
         try:
@@ -372,10 +313,7 @@ def _bolenler(n):
 
 def ozdegerler():
     fikir("""
-    Özdeğerler karakteristik polinomun kökleri. Genel bir kök formülü yok, ama **tam katsayılı** bir polinomun
-    rasyonel kökleri p/q biçimindedir: **p sabit terimi, q baş katsayıyı böler.** O hâlde sonlu sayıda aday var;
-    hepsini deneriz. Kök bulunca polinomu (λ − kök) ile böleriz, küçülen polinomda aramaya devam ederiz
-    (katlı kökler böyle yakalanır). Geriye kök çıkmayan bir parça kalırsa özdeğerler rasyonel değildir.
+    **Rasyonel kök teoremi:** kök p/q ise p sabit terimi, q baş katsayıyı böler. Bütün adaylar denenir.
     """)
     formuller(r"a_n\lambda^n + \cdots + a_1\lambda + a_0 = 0,\qquad \lambda = \frac{p}{q}\;\Rightarrow\; p \mid a_0,\;\; q \mid a_n",
               r"p(r) = 0 \;\Rightarrow\; p(\lambda) = (\lambda - r)\,q(\lambda)\qquad(\text{uzun bölme})")
@@ -383,17 +321,7 @@ def ozdegerler():
     with c1:
         st.markdown("#### 💻 Kod")
         kod(rasyonel_kokler, "Rasyonel kökleri bulmak")
-        satir_satir(
-            "`tam_katsayili`: katsayılar kesirliyse paydaların ekoku ile çarpılır (kökler değişmez).",
-            "`kok_ekle`: kökü sözlüğe yazar (kaç kez çıktığını sayar) ve polinomu (λ − r) ile böler.",
-            "Sabit terim 0 ise λ = 0 köktür; sabit terim sıfırdan farklı olana kadar ayrılır.",
-            "Sonra adaylar: sabit terimin bölenleri / baş katsayının bölenleri, artı ve eksi işaretli.",
-            "`p.deger(r) == 0` ise kök; bulunca döngü baştan başlar (küçülen polinomda yeniden aranır).",
-            "Hiçbir aday kök çıkmayınca durur; kalan polinom da sonuçla birlikte döner.")
-        with st.expander("Polinom uzun bölmesi kodu"):
-            kod(bol)
-        soyle("Ders ve kitaptaki matrislerin hepsinin özdeğerleri tam sayı ya da kesir; bu yöntem hepsini tam buluyor. "
-              "√ ya da karmaşık kök çıkarsa uygulama bunu söyleyip duruyor.")
+        satir_satir('Adaylar: ± (sabit terimin bölenleri) / (baş katsayının bölenleri).', 'p(aday) = 0 ise kök.', 'Kök bulununca (λ − kök) ile bölüp devam → katlı kökler de bulunur.')
     with c2:
         dene_basligi()
         try:
@@ -445,10 +373,7 @@ def ozdegerler():
 
 def gauss_jordan():
     fikir("""
-    Her özdeğer λ için **(λI − A)X = 0** sistemini tahtadaki gibi satır işlemleriyle çözeriz. Her sütunda:
-    **pivot seç** (önce 1 ya da −1 olanı) → **pivotu 1 yap** → **sütundaki diğer elemanları sıfırla**.
-    Pivotu olmayan sütunlar **serbest değişkendir**: her birine sırayla 1 (diğerlerine 0) verip özvektörleri okuruz.
-    Aynı fonksiyon rank ve ters matris için de kullanılıyor.
+    (λI − A)X = 0 sistemini **satır işlemleriyle** çözüyoruz: pivot seç → 1 yap → sütunu sıfırla.
     """)
     formuller(r"R_i \to R_i - f\,R_p \quad(\text{pivot sütununu sıfırla}),\qquad "
               r"x_{\text{pivot}} = -\sum_{s\,\in\,\text{serbest}} R_{i s}\, x_s",
@@ -457,19 +382,8 @@ def gauss_jordan():
     with c1:
         st.markdown("#### 💻 Kod")
         kod(satir_indirge, "Gauss-Jordan (her adımı kaydederek)")
-        satir_satir(
-            "`r`: sıradaki pivot satırı. Her sütun `c` için o sütunda sıfırdan farklı eleman aranır; yoksa serbest değişken.",
-            "**a)** Pivot seçimi: önce 1, yoksa −1, yoksa ilk sıfırdan farklı eleman (tahtadaki gibi kolay hesap için).",
-            "**b)** Gerekirse satır değiştirilir: Rᵣ ↔ Rₚ.",
-            "**c)** Pivot 1 değilse satır pivota bölünür (kesirle tam bölme).",
-            "**d)** Diğer her satırdan, pivot satırının f katı çıkarılır → sütunda tek 1 kalır.",
-            "Her adımda yapılan işlemler yazı olarak saklanır; ekrandaki kırmızı satır işlemleri buradan gelir.")
-        kod(sifir_uzayi, "Serbest değişkenlerden özvektörler")
-        kod(ozvektorler, "Hepsi bir arada: λ'nın özvektörleri")
-        with st.expander("Ters matris kodu (aynı Gauss-Jordan)"):
-            kod(ters)
-        soyle("Özvektör bulmak için ayrı bir yöntem yazmadık; özvektörler (λI − A)X = 0 sisteminin çözümleri, "
-              "o yüzden Gauss-Jordan yetiyor.")
+        satir_satir('Pivot: önce 1 ya da −1.', 'Pivotu 1 yap, sütundaki diğer elemanları sıfırla.', 'Pivotsuz sütun = serbest değişken → 1 verip özvektörü oku.', 'Aynı fonksiyon ters matris için de: [A | I] → [I | A⁻¹].')
+        kod(ozvektorler, "Özvektörler")
     with c2:
         dene_basligi("Matrisi ve bir özdeğeri yaz; adımları ve özvektörü görelim.")
         try:
@@ -502,10 +416,7 @@ def gauss_jordan():
 
 def gram_schmidt():
     fikir("""
-    Simetrik matriste farklı özdeğerlerin özvektörleri zaten diktir, ama **aynı** özdeğerin özvektörleri dik
-    olmayabilir. Gram-Schmidt her vektörden, önceki vektörler yönündeki parçasını (**izdüşümünü**) çıkarır;
-    geriye dik bir vektör kalır. Sonra her vektör uzunluğuna bölünür (birim vektör). Uzunluk genelde √5, 3√2
-    gibi çıkar; bunu ondalığa çevirmeden **c·√m** olarak tutuyoruz (`Kok` sınıfı), böylece QᵀQ = I tam sağlanıyor.
+    Aynı özdeğerin özvektörlerini **dik** yapar: önceki vektörler yönündeki parçayı çıkarır. Sonra uzunluğa böleriz.
     """)
     formuller(r"Q_k = P_k - \sum_{j<k} \frac{\langle P_k, Q_j\rangle}{\langle Q_j, Q_j\rangle}\,Q_j,\qquad "
               r"\|v\| = \sqrt{\langle v, v\rangle},\qquad u = \frac{v}{\|v\|}",
@@ -514,20 +425,7 @@ def gram_schmidt():
     with c1:
         st.markdown("#### 💻 Kod")
         kod(gs_adimi, "Gram-Schmidt'in bir adımı")
-        satir_satir(
-            "Başta sonuç = v (Pₖ).",
-            "Önceki her Qⱼ için oran = ⟨v, Qⱼ⟩ / ⟨Qⱼ, Qⱼ⟩ (izdüşüm katsayısı).",
-            "v'den o yöndeki parça (Qⱼ · oran) çıkarılır.",
-            "Kalan vektör öncekilerin hepsine diktir.")
-        kod(karekok_ayir, "√q = c·√m biçimine getirme")
-        satir_satir(
-            "√(a/b) = √(a·b) / b: paydayı kökten kurtar.",
-            "2², 3², 4², ... ile bölünebildiği sürece böl, kökün dışına çıkar.",
-            "Sonuç (c, m): √q = c·√m, m'nin içinde kare çarpan kalmaz.")
-        with st.expander("Kök sayılarla çarpma kodu (Kok sınıfı)"):
-            kod(Kok.__mul__)
-        soyle("Q'nun bir sütunundaki bütün elemanlar aynı √m'yi taşıyor; bu yüzden QᵀQ ve QᵀAQ çarpımlarında "
-              "sadece aynı köklü terimler toplanıyor ve sonuç tam çıkıyor.")
+        satir_satir('Önceki her vektör yönündeki parçayı çıkar.', 'Kalan vektör hepsine dik.', '√5, 3√2 gibi uzunluklar ondalığa çevrilmeden tutulur → QᵀQ tam I.')
     with c2:
         dene_basligi("Bir sayının karekökünü sadeleştir:")
         try:
@@ -550,9 +448,7 @@ def gram_schmidt():
 
 def ana_algoritma():
     fikir("""
-    Bütün parçaları birleştiren fonksiyon aşağıda: **25 satır**. Ders sayfasındaki adım adım çözüm
-    (`kosegenlestir`) aynı adımları her ayrıntıyı tahtaya yazarak yapar; algoritmanın **özü** bu sade hâli.
-    Simetrik matriste ek olarak Gram-Schmidt + birim yapma ile Q bulunur (7. sekme), Q⁻¹ = Qᵀ olur.
+    Bütün parçaları birleştiren **25 satır**. Ekrandaki adım adım çözüm aynı adımları yazarak yapar.
     """)
     formuller(r"\textbf{1) } \det(\lambda I - A)\;\to\;\textbf{2) } \lambda_i\;\to\;\textbf{3) } (\lambda_i I - A)X = 0"
               r"\;\to\;\textbf{4) } \text{geometrik} = \text{cebirsel?}\;\to\;\textbf{5) } P^{-1}AP = D")
@@ -560,14 +456,7 @@ def ana_algoritma():
     with c1:
         st.markdown("#### 💻 Kod")
         kod(kosegenlestir_sade, "Köşegenleştirmenin sade hâli")
-        satir_satir(
-            "**Adım 1:** karakteristik polinom (4. sekme).",
-            "**Adım 2:** rasyonel kök teoremiyle kökler (5. sekme); kökler n tane değilse dur.",
-            "**Adım 3:** her özdeğer için Gauss-Jordan ile özvektörler (6. sekme).",
-            "**Adım 4:** bir özdeğerin özvektör sayısı, kökün kaç kez çıktığından azsa **köşegenleşmez**.",
-            "**Adım 5:** özvektörler yan yana → P, özdeğerler köşegene → D.",
-            "**Sağlama:** P⁻¹AP gerçekten D mi? Tutmazsa hata verir.")
-        soyle("Her adım önceki sekmelerdeki bir fonksiyon. Ana algoritma sadece onları doğru sırayla çağırıyor.")
+        satir_satir('Adım 1–2: polinom ve kökler.', 'Adım 3–4: özvektörler; az çıkarsa köşegenleşmez.', 'Adım 5: P ve D; sonda P⁻¹AP = D kontrolü.')
     with c2:
         dene_basligi("Hızlı sonuç (ekrana adım yazmadan):")
         try:
@@ -594,10 +483,7 @@ def ana_algoritma():
 
 def uygulamalar():
     fikir("""
-    Köşegenleştirmenin faydası: D köşegen olduğu için Dᵏ ve e^(Dt) sadece köşegen elemanlarla hesaplanır.
-    **Aᵏ = PDᵏP⁻¹** ve **X' = AX** sistemi X = PY dönüşümüyle birbirinden ayrı denklemlere iner: yᵢ = cᵢe^(λᵢt).
-    Bu ifadeleri tutmak için `UstelToplam` sınıfı var: bir sözlük, anahtar (λ, sabit no), değer katsayı.
-    Türev almak = her katsayıyı λ ile çarpmak.
+    D köşegen olduğu için **Aᵏ = PDᵏP⁻¹** kolay; X' = AX çözümü e^(λt)'lerin toplamı.
     """)
     formuller(r"A^k = P\,D^k\,P^{-1},\qquad D^k = \mathrm{diag}(\lambda_1^k, \dots, \lambda_n^k)",
               r"\frac{d}{dt}\,c\,e^{\lambda t} = \lambda\,c\,e^{\lambda t},\qquad X = PY,\;\; y_i = c_i e^{\lambda_i t}")
@@ -605,13 +491,7 @@ def uygulamalar():
     with c1:
         st.markdown("#### 💻 Kod")
         kod(UstelToplam.turev, "Türev")
-        kod(UstelToplam.k_icin, "Aᵏ formülünde k yerine sayı koymak")
-        satir_satir(
-            "`self.t` sözlüğü: {(λ, j): katsayı} → katsayı · cⱼ · e^(λt) terimlerinin toplamı.",
-            "Türevde her terimin katsayısı λ ile çarpılır, anahtarlar aynı kalır.",
-            "Aᵏ yorumunda aynı sözlük Σ katsayı · λᵏ demek; k_icin bunu bir k sayısı için hesaplar.")
-        soyle("Sembolik hesap kütüphanesi olmadan e^(λt)'li ifadeleri bu küçük sözlükle tutuyoruz; "
-              "X' − AX = 0 sağlaması da bu türev kuralıyla yapılıyor.")
+        satir_satir('Her terim: katsayı · e^(λt).', 'Türev = katsayıyı λ ile çarpmak.')
     with c2:
         dene_basligi("Aᵏ'yı formülle bulup doğrudan çarpımla karşılaştır:")
         try:
