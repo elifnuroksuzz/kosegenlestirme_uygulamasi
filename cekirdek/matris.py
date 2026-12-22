@@ -286,6 +286,7 @@ def ust_ucgene_indir(M):
 # 6. İÇ ÇARPIM:  <u, v> = u₁v₁ + u₂v₂ + ... + uₙvₙ
 # =============================================================================
 
+# Ne işe yarar: İki vektörün iç çarpımı: u₁v₁ + u₂v₂ + …
 def ic_carpim_degeri(u, v):
     toplam = 0
     for a, b in zip(u, v):

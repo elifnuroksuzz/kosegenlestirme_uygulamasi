@@ -65,6 +65,7 @@ class UstelToplam:
         return hash(frozenset(self.t.items()))
 
     # --- türev ve değer hesaplama ---
+    # Ne işe yarar: Türev: her e^(λt) teriminin katsayısını λ ile çarpar.
     def turev(self):
         """d/dt: her terimin katsayısı λ ile çarpılır."""
         return UstelToplam({(l, j): c * l for (l, j), c in self.t.items()})

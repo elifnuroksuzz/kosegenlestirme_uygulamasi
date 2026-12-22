@@ -40,12 +40,14 @@ from cekirdek.yardimci import (
 #     4) 1. sütuna göre aç → tek minör kalır. 2x2 kalınca ad - bc ile bitir.
 # =============================================================================
 
+# Ne işe yarar: λI − A matrisini kurar: köşegende λ − aᵢᵢ, diğer elemanların işareti değişir.
 def karakteristik_matris(A):
     """λI - A : köşegende (λ - aᵢᵢ), diğer yerlerde -aᵢⱼ. Elemanlar polinomdur."""
     n = A.satir_sayisi
     return Matris([[(lam if i == j else Polinom([0])) - A[i, j] for j in range(n)] for i in range(n)])
 
 
+# Ne işe yarar: Özdeğer olabilecek sayıları bulur: det A'nın bölenleri (rasyonel kök teoremi).
 def ozdeger_adaylari(A):
     """Özdeğer adayları (polinomu açmadan, rasyonel kök teoremi):
     dA tam sayılı olsun (d = paydaların ekok'u). Kökler k/d biçimindedir;
@@ -62,16 +64,19 @@ def ozdeger_adaylari(A):
     return adaylar
 
 
+# Ne işe yarar: Bir elemanda λ yerine bir sayı koyar.
 def _deger(x, r):
     """Elemanın λ = r'deki değeri."""
     return x.deger(r) if isinstance(x, Polinom) else x
 
 
+# Ne işe yarar: (λ − r)'nin katı olan bir elemandan (λ − r)'yi dışarı alır, kalan sayıyı verir.
 def _cikar(x, r):
     """x = (λ - r)·c ise c sayısını döndürür."""
     return bol(Polinom.yap(x), Polinom([-r, 1]))[0].k[0]
 
 
+# Ne işe yarar: Determinantın asıl hesabı: sütun işlemiyle (λ − r)'yi dışarı alır, 1. sütunu (1, 0, 0) yapar, minöre geçer.
 def carpan_ayirarak_indir(M, adaylar):
     """Sütun işlemiyle (λ - r)'yi dışarı alır, satır işlemiyle 1. sütunu (1, 0, ..., 0) yapar,
     minöre geçer. 2x2 minör kalınca durur (onun determinantı ad - bc)."""
@@ -150,11 +155,13 @@ def carpan_ayirarak_indir(M, adaylar):
     return dict(adimlar=adimlar, carpanlar=carpanlar, isaret=isaret, U=U, s=s)
 
 
+# Ne işe yarar: En sonda kalan küçük minörü (2x2) verir.
 def _kalan_blok(sonuc):
     U, s, n = sonuc["U"], sonuc["s"], sonuc["U"].satir_sayisi
     return Matris([[U[i, j] for j in range(s, n)] for i in range(s, n)])
 
 
+# Ne işe yarar: Dışarı alınan çarpanları ve kalan minörü çarpıp karakteristik polinomu verir.
 def ayrisimdan_polinom(sonuc):
     """det = işaret · Π(λ - r) · pivotlar · det(kalan minör)  →  polinom."""
     p = Polinom([sonuc["isaret"]])
@@ -167,6 +174,7 @@ def ayrisimdan_polinom(sonuc):
     return Polinom.yap(p)
 
 
+# Ne işe yarar: det(λI − A)'yı hesaplar (ekrana yazmadan).
 def karakteristik_polinom(A):
     M = karakteristik_matris(A)
     return ayrisimdan_polinom(carpan_ayirarak_indir(M, ozdeger_adaylari(A)))
@@ -174,10 +182,12 @@ def karakteristik_polinom(A):
 
 # ---- ekrana yazma ----
 
+# Ne işe yarar: Ekran için: R₁, C₂ gibi satır/sütun adı yazar.
 def _satir_adi(i, harf="R"):
     return f"{harf}_{{{i+1}}}"
 
 
+# Ne işe yarar: Ekran için: bir satır/sütun işlemini yazıya çevirir (R₃ → R₃ − R₁ gibi).
 def islem_yazi(islem):
     """Bir satır/sütun işlemini yazıya çevirir."""
     tur = islem[0]
@@ -198,6 +208,7 @@ def islem_yazi(islem):
     return f"{harf}_{{{i+1}}} \\to {harf}_{{{i+1}}} {isaret} {kat}{harf}_{{{j+1}}}"
 
 
+# Ne işe yarar: Ekran için: sütun bağıntısını yazar (C₁ + C₃ = 0 gibi).
 def _bagint_yazi(y, harf="C"):
     """{0: 1, 2: 1} → C_1 + C_3"""
     parca = []
@@ -210,6 +221,7 @@ def _bagint_yazi(y, harf="C"):
     return "".join(parca)
 
 
+# Ne işe yarar: Ekran için: determinantın önünde biriken çarpanları yazar ((λ − 1) gibi).
 def _onek(carpanlar, isaret, sabit=1):
     """Determinantın önünde biriken çarpanlar: işaret · sabit · (λ - r)..."""
     sabit = sabit * isaret
@@ -221,17 +233,20 @@ def _onek(carpanlar, isaret, sabit=1):
     return L(sabit) + (r"\," + yazi if yazi else r"\cdot ")
 
 
+# Ne işe yarar: Üzerinde çalışılan minörü (alt matrisi) verir.
 def _blok(M, s):
     """M'nin s. satır/sütundan başlayan alt matrisi (o anda üzerinde çalışılan minör)."""
     n = M.satir_sayisi
     return Matris([[M[i, j] for j in range(s, n)] for i in range(s, n)])
 
 
+# Ne işe yarar: Ekran için: minörü |…| ile yazar (1x1 ise parantezle).
 def _goster(B):
     """1x1 minör |a| mutlak değerle karışmasın diye (a) diye yazılır."""
     return par(B[0, 0]) if B.satir_sayisi == 1 else vmat(B)
 
 
+# Ne işe yarar: Ekran için: satır numaralarını minörün kendi numaralarına çevirir.
 def _kaydir(islem, s):
     """Satır/sütun numaralarını minörün kendi numaralarına çevirir (R₂ → R₁ gibi)."""
     tur = islem[0]
@@ -242,6 +257,7 @@ def _kaydir(islem, s):
     return (tur, islem[1] - s, islem[2] - s, islem[3])
 
 
+# Ne işe yarar: Determinant hesabını adım adım ekrana yazar (Neden λ = 1?, işlemler, minör, ad − bc).
 def ayrisim_goster(M, adaylar, ad=r"\lambda I - A"):
     """Determinantı adım adım yazar. Dönüş: (kökler {r: kaç kez}, kalan polinom)."""
     sonuc = carpan_ayirarak_indir(M, adaylar)
@@ -310,6 +326,7 @@ def ayrisim_goster(M, adaylar, ad=r"\lambda I - A"):
     return kokler, kalan_son * sabit
 
 
+# Ne işe yarar: Adım 1'i ekrana yazar: λI − A, adaylar, determinant, sağlama.
 def karakteristik_goster(A):
     """det(λI - A) hesabını açık şekilde gösterir, polinomu döndürür (polinom ekrana açılmaz)."""
     n = A.satir_sayisi
@@ -335,6 +352,7 @@ def karakteristik_goster(A):
 # ADIM 2: ÖZDEĞERLER (karakteristik polinomun kökleri)
 # =============================================================================
 
+# Ne işe yarar: Polinomu çarpanlarına ayırır: kökleri ve kaç kez olduklarını verir.
 def carpanlari(p):
     """p = (λ - r₁)^m₁ ... · kalan  biçimi için (kökler, kalan) döndürür."""
     kokler, _ = rasyonel_kokler(p)
@@ -344,12 +362,14 @@ def carpanlari(p):
     return kokler, bol(p, urun)[0]
 
 
+# Ne işe yarar: Özdeğerleri bulur, hepsi rasyonel mi diye bakar.
 def ozdegerleri_bul(p, n):
     """Rasyonel kök teoremiyle kökleri bulur. tamam = n kökün hepsi rasyonel mi?"""
     kokler, kalan = carpanlari(p)
     return kokler, sum(kokler.values()) == n, kalan
 
 
+# Ne işe yarar: Özdeğer sağlaması: toplam = köşegen toplamı, çarpım = det A.
 def ozdeger_sagla(A, ozd):
     """Özdeğer sağlaması:  1) toplam = köşegen toplamı (iz),  2) çarpım = det A."""
     n = A.satir_sayisi
@@ -368,6 +388,7 @@ def ozdeger_sagla(A, ozd):
     return t1 and t2
 
 
+# Ne işe yarar: √'li ya da karmaşık kökleri yazıya çevirir.
 def _kapali_olmayan_kokler(kalan):
     """Rasyonel olmayan kökleri yazı olarak verir (2. derece ise tam, değilse yaklaşık)."""
     if kalan.derece() == 2:
@@ -380,6 +401,7 @@ def _kapali_olmayan_kokler(kalan):
 # ADIM 3: ÖZVEKTÖRLER  (λI - A)X = 0
 # =============================================================================
 
+# Ne işe yarar: Bir özdeğer için özvektörleri adım adım ekrana yazar (λI − A, satır işlemleri, Ç).
 def ozvektor_goster(A, l, sayac):
     """λ için (λI - A)X = 0 sistemini satır indirgemeyle çözer, temel özvektörleri döndürür."""
     n = A.satir_sayisi
@@ -433,6 +455,7 @@ def ozvektor_goster(A, l, sayac):
 # ADIM 7: BİRİM VEKTÖR   uᵢ = Qᵢ / ‖Qᵢ‖
 # =============================================================================
 
+# Ne işe yarar: Matris simetrik mi diye bakar (aᵢⱼ = aⱼᵢ).
 def simetrik_mi(A):
     """A = Aᵀ mi? Köşegene göre karşılıklı elemanlar eşit mi (aᵢⱼ = aⱼᵢ)?
     Dönüş: (True, None) ya da (False, eşit olmayan ilk (i, j))"""
@@ -444,17 +467,20 @@ def simetrik_mi(A):
     return True, None
 
 
+# Ne işe yarar: İki vektör dik mi diye bakar (iç çarpım = 0).
 def dik_mi(u, v):
     """İki vektör dik mi?  <u, v> = u₁v₁ + u₂v₂ + ... = 0"""
     return ic_carpim_degeri(u, v) == 0
 
 
+# Ne işe yarar: Vektörü uzunluğuna bölüp birim vektör yapar (Q'nun sütunları).
 def birim_yap(v):
     """Birim vektör: u = v / ‖v‖,  ‖v‖ = √<v, v>  (√ ondalığa çevrilmez)"""
     uzunluk, _ = norm(v)
     return v / uzunluk
 
 
+# Ne işe yarar: Gram-Schmidt'in bir adımı: vektörden önceki yönlerdeki parçayı çıkarır, dik vektör verir.
 def gs_adimi(v, oncekiler):
     """Gram-Schmidt'in TEK adımı (sadece hesap):
     Qₖ = Pₖ - Σ <Pₖ, Qⱼ>/<Qⱼ, Qⱼ> · Qⱼ
@@ -467,6 +493,7 @@ def gs_adimi(v, oncekiler):
     return sonuc, oranlar
 
 
+# Ne işe yarar: Gram-Schmidt'i adım adım ekrana yazar.
 def gram_schmidt_goster(vektorler, isimler):
     """Gram-Schmidt adımlarını sayılarla yazar. isimler: [1, 2, ...] (P ve Q indeksleri)."""
     Q = []
@@ -493,6 +520,7 @@ def gram_schmidt_goster(vektorler, isimler):
     return Q
 
 
+# Ne işe yarar: Vektörleri birim yapmayı adım adım ekrana yazar.
 def normalize_goster(Q, isimler):
     """Her Qᵢ'yi uzunluğuna böler. ‖Qᵢ‖ genelde c·√m biçimindedir (Kok sınıfı)."""
     U, normlar = [], []
@@ -513,6 +541,7 @@ def normalize_goster(Q, isimler):
 #   kosegenlestir_sade() sadece hesaplar; "algoritmanın özü bu" diye anlatmak için.
 # =============================================================================
 
+# Ne işe yarar: Bir özdeğerin özvektörlerini bulur: λ yerine özdeğeri koyar, Gauss-Jordan ile çözer.
 def ozvektorler(A, l):
     """λ özdeğerine ait temel özvektörler: (λI - A)X = 0 sisteminin çözümleri."""
     M = Matris.birim(A.satir_sayisi) * l - A  # λI - A'da λ yerine özdeğer (l) konur
@@ -521,6 +550,7 @@ def ozvektorler(A, l):
     return [tam_sayili(v)[0] for v in temel]  # kesirden kurtar
 
 
+# Ne işe yarar: Köşegenleştirmenin tamamı (ekrana yazmadan): P ve D'yi bulur.
 def kosegenlestir_sade(A):
     """P⁻¹AP = D olacak şekilde (P, D) bulur. Köşegenleşmiyorsa ya da özdeğerler
     rasyonel değilse None döndürür."""
@@ -555,6 +585,7 @@ def kosegenlestir_sade(A):
 # ANA FONKSİYON
 # =============================================================================
 
+# Ne işe yarar: Köşegenleştirmenin tamamını adım adım ekrana yazar (çözümlü sorulardaki ana fonksiyon).
 def kosegenlestir(A, ad="A"):
     """Bir matrisi adım adım köşegenleştirir, tüm sağlamaları yapar.
     Dönüş: sözlük (kosegen, simetrik, ozd, P, Pinv, D, Pint, Pint_inv) ya da None."""
@@ -620,6 +651,7 @@ def kosegenlestir(A, ad="A"):
     return sonuc
 
 
+# Ne işe yarar: Simetrik matrisin yolu: Gram-Schmidt, birim vektör, Q, QᵀAQ = D.
 def _simetrik_yol(A, ozd, vektorler, gruplar, D, isimler, n):
     """Simetrik matris: dik özvektörler → Q ortogonal, Q⁻¹ = Qᵀ."""
     baslik("Adım 5: Özvektörlerin iç çarpımları (diklik kontrolü)")
@@ -677,6 +709,7 @@ def _simetrik_yol(A, ozd, vektorler, gruplar, D, isimler, n):
                 Pint=Pint, Pint_inv=ters(Pint), Q_yazi=Q_yazi)
 
 
+# Ne işe yarar: Ekran için: [P | I] gibi genişletilmiş matrisi yazar.
 def genis_yazi(M, n):
     """[ sol | sağ ] biçiminde genişletilmiş matris (ilk n sütun solda)."""
     satirlar = [" & ".join(L(x, False) for x in M.satir_al(i)) for i in range(M.satir_sayisi)]
@@ -684,6 +717,7 @@ def genis_yazi(M, n):
             + r" \\ ".join(satirlar) + r"\end{array}\right]")
 
 
+# Ne işe yarar: P⁻¹'i [P | I] → [I | P⁻¹] ile adım adım ekrana yazar.
 def ters_goster(M, ad="P"):
     """[M | I] → Gauss-Jordan (satır işlemleri tek tek) → [I | M⁻¹]. Tersi yoksa None."""
     n = M.satir_sayisi
@@ -704,6 +738,7 @@ def ters_goster(M, ad="P"):
     return Minv
 
 
+# Ne işe yarar: Simetrik olmayan matrisin yolu: P, P⁻¹, P⁻¹AP = D.
 def _genel_yol(A, ozd, vektorler, D, n):
     """Simetrik olmayan matris: P = [P₁ P₂ ...], P⁻¹ Gauss-Jordan ile hesaplanır."""
     baslik("Adım 5: P matrisi ve P⁻¹AP = D")
@@ -732,17 +767,20 @@ def _genel_yol(A, ozd, vektorler, D, n):
 # ÖZET: Aᵏ = P Dᵏ P⁻¹  ve  e^(At) = P e^(Dt) P⁻¹
 # =============================================================================
 
+# Ne işe yarar: e^(At) = P e^(Dt) P⁻¹ matrisini kurar.
 def ustel_matris(r):
     """e^(At) = P · diag(e^(λ₁t), ..., e^(λₙt)) · P⁻¹  (elemanlar UstelToplam)."""
     eDt = kose([UstelToplam.terim(l) for l in r["ozd"]])
     return r["Pint"] * eDt * r["Pint_inv"]
 
 
+# Ne işe yarar: Bir elemanın t = 0'daki değerini verir (sağlama için).
 def t_sifirda(x):
     """Bir elemanın t = 0'daki değeri (UstelToplam ise e^(λ·0) = 1)."""
     return x.t_sifirda().get(None, 0) if isinstance(x, UstelToplam) else x
 
 
+# Ne işe yarar: Sonucu özetler: P, D, Aᵏ, e^(At).
 def ozet_goster(r):
     """Son gösterim: P/Q, D, Aᵏ ve e^{At} yazımı."""
     baslik("Özet: köşegen form, kuvvet ve üstel")
@@ -761,6 +799,7 @@ def ozet_goster(r):
     return eAt
 
 
+# Ne işe yarar: A⁻¹ = P D⁻¹ P⁻¹ ile A'nın tersini bulur.
 def ters_ozet(r):
     """A⁻¹ = P D⁻¹ P⁻¹  (D⁻¹ = köşegendeki özdeğerlerin tersi). 0 özdeğerse A⁻¹ yok."""
     ad, adinv = ("Q", "Q^T") if r["simetrik"] else ("P", "P^{-1}")

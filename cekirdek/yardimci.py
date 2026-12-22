@@ -37,6 +37,7 @@ def ic_carpim(u, v):
     return ic_carpim_degeri(u, v), yazi
 
 
+# Ne işe yarar: Vektörün uzunluğu: ‖v‖ = √<v, v>.
 def norm(v):
     """‖v‖ = √<v, v>. Değer (Fraction ya da Kok) ve kök içinin yazılışı döner."""
     ic = " + ".join(f"{par(a)}^2" for a in v)
@@ -49,6 +50,7 @@ def norm(v):
 #    Sonra payların ebobuna böl (ortak çarpan varsa küçült).
 # =============================================================================
 
+# Ne işe yarar: Kesirli vektörü tam sayılı yapar (özvektörün katı yine özvektördür).
 def tam_sayili(v):
     """Dönüş: (tam sayılı vektör, çarpılan sayı)."""
     if all(x == 0 for x in v):

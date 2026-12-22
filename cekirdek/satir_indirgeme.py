@@ -14,6 +14,7 @@ from cekirdek.latex import L, sayi_yazi
 from cekirdek.matris import Matris
 
 
+# Ne işe yarar: Ekran için: satır işlemindeki katsayıyı yazar (1 ise yazmaz).
 def _katsayi(c):
     """Satır işlemi yazısındaki katsayı: 1 → '', 3 → '3', 1/2 → '\\frac{1}{2}'"""
     return "" if c == 1 else sayi_yazi(c, buyuk=False)
@@ -28,6 +29,7 @@ def _katsayi(c):
 #      d) o sütundaki diğer tüm elemanları sıfırla:  Rᵢ → Rᵢ - f·Rₚ
 # =============================================================================
 
+# Ne işe yarar: Gauss-Jordan: satır işlemleriyle matrisi indirger, her işlemi kaydeder.
 def satir_indirge(M):
     """Dönüş: (indirgenmiş matris, pivot sütunları, [([tek işlem], o andaki matris), ...])
     Her satır işlemi ayrı bir adım olarak kaydedilir."""
@@ -85,6 +87,7 @@ def satir_indirge(M):
 #    x_pivot = - Σ R[i, serbest] · x_serbest
 # =============================================================================
 
+# Ne işe yarar: MX = 0 sisteminin çözümlerini (özvektörleri) verir: serbest değişkenlere 1 verir.
 def sifir_uzayi(R, pivotlar):
     """İndirgenmiş R matrisinden temel vektörleri ve serbest sütunları döndürür."""
     n = R.sutun_sayisi
@@ -103,11 +106,13 @@ def sifir_uzayi(R, pivotlar):
 # 3. RANK VE TERS MATRİS
 # =============================================================================
 
+# Ne işe yarar: Rank: bağımsız satır sayısı (pivot sayısı).
 def rank(M):
     """Pivot sayısı = bağımsız satır (sütun) sayısı."""
     return len(satir_indirge(M)[1])
 
 
+# Ne işe yarar: Ters matris: [A | I] → Gauss-Jordan → [I | A⁻¹].
 def ters(M):
     """[A | I] → Gauss-Jordan → [I | A⁻¹]. A tersinir değilse None."""
     n = M.satir_sayisi

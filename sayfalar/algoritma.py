@@ -53,6 +53,10 @@ def kod(nesne, baslik=None):
     satir = inspect.getsourcelines(nesne)[1]
     if baslik:
         st.markdown(f"**{baslik}**")
+    yorum = inspect.getcomments(nesne) or ""
+    for satir in yorum.splitlines():                      # fonksiyonun üstündeki "# Ne işe yarar:" satırı
+        if "Ne işe yarar:" in satir:
+            st.info("**Ne işe yarar:** " + satir.split("Ne işe yarar:", 1)[1].strip())
     st.caption(f"📄 `{dosya}`, {satir}. satır · gerçek koddan otomatik alındı")
     try:
         st.code(kaynak, language="python", line_numbers=True, wrap_lines=True)   # uzun satırlar alta kayar
