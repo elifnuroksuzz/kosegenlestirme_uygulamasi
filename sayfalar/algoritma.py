@@ -101,21 +101,22 @@ def formuller(*satirlar):
 
 
 def kod(nesne, baslik=None):
-    """Fonksiyonun/sınıf metodunun GERÇEK kaynak kodunu gösterir."""
+    """Fonksiyonun/sınıf metodunun GERÇEK kaynak kodunu gösterir (kod, tıklayınca açılan kutuda)."""
     kaynak = textwrap.dedent(inspect.getsource(nesne))
     dosya = Path(inspect.getsourcefile(nesne)).resolve().relative_to(KOK).as_posix()
-    satir = inspect.getsourcelines(nesne)[1]
+    ilk_satir = inspect.getsourcelines(nesne)[1]
     if baslik:
         st.markdown(f"**{baslik}**")
     yorum = inspect.getcomments(nesne) or ""
-    for satir in yorum.splitlines():                      # fonksiyonun üstündeki "# Ne işe yarar:" satırı
-        if "Ne işe yarar:" in satir:
-            st.info("**Ne işe yarar:** " + satir.split("Ne işe yarar:", 1)[1].strip())
-    st.caption(f"📄 `{dosya}`, {satir}. satır · gerçek koddan otomatik alındı")
-    try:
-        st.code(kaynak, language="python", line_numbers=True, wrap_lines=True)   # uzun satırlar alta kayar
-    except TypeError:
-        st.code(kaynak, language="python", line_numbers=True)                    # eski Streamlit sürümü
+    for y in yorum.splitlines():                          # fonksiyonun üstündeki "# Ne işe yarar:" satırı
+        if "Ne işe yarar:" in y:
+            st.info("**Ne işe yarar:** " + y.split("Ne işe yarar:", 1)[1].strip())
+    with st.expander(f"💻 Kodu göster: {nesne.__name__}", expanded=False):   # basmadan açılmaz
+        st.caption(f"📄 `{dosya}`, {ilk_satir}. satır · gerçek koddan otomatik alındı")
+        try:
+            st.code(kaynak, language="python", line_numbers=True, wrap_lines=True)   # uzun satırlar alta kayar
+        except TypeError:
+            st.code(kaynak, language="python", line_numbers=True)                    # eski Streamlit sürümü
 
 
 def satir_satir(*maddeler):
