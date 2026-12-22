@@ -288,12 +288,18 @@ def simetrik_mi():
     with c2:
         dene_basligi("Matris simetrik mi?")
         try:
-            A = matris_kutusu("Matris A", "3 2 4\n2 0 2\n4 2 3", "alg_s_A")
+            A = matris_kutusu("Matris A", SORU1, "alg_s_A")
+            st.caption("Varsayılan Soru 1 matrisi. Simetrik örnek için: 3 2 4 / 2 0 2 / 4 2 3")
             formul("A = " + L(A) + r",\qquad A^T = " + L(A.T))
-            if A == A.T:
-                sagla(True, "$A = A^T$ → **simetrik**: özvektörler dik yapılır, $Q^{-1} = Q^T$.")
+            n = A.satir_sayisi
+            farkli = [(i, j) for i in range(n) for j in range(i + 1, n) if A[i, j] != A[j, i]]
+            if not farkli:
+                sagla(True, "Köşegene göre karşılıklı bütün elemanlar eşit ($a_{ij} = a_{ji}$) → $A = A^T$, "
+                            "**simetrik**: özvektörler dik yapılır, $Q^{-1} = Q^T$.")
             else:
-                st.warning("$A \\ne A^T$ → simetrik **değil**: $P^{-1}$ Gauss-Jordan ile hesaplanır.")
+                i, j = farkli[0]
+                st.warning(f"$a_{{{i+1}{j+1}}} = {L(A[i, j])}$, $a_{{{j+1}{i+1}}} = {L(A[j, i])}$: eşit değil → "
+                           "simetrik **değil**. $Q^T$ kısayolu yok, $P^{-1}$ hesaplanacak (Gauss-Jordan).")
         except ValueError as e:
             st.error(f"Giriş okunamadı: {e}")
     st.markdown("#### 🧪 Vektörlerle Gram-Schmidt dene")
