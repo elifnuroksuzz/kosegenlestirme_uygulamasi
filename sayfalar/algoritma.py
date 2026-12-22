@@ -25,7 +25,7 @@ from cekirdek.matris import Matris, ic_carpim_degeri
 from cekirdek.polinom import Polinom
 from cekirdek.satir_indirgeme import satir_indirge, ters
 from cekirdek.sunum import adim_adim, formul, sagla, sayfa_basligi
-from cekirdek.uygulamalar import k_icin, kuvvet_goster, kuvvet_matrisi_yazi, ode_goster
+from cekirdek.uygulamalar import cayley_hamilton_goster, k_icin, kuvvet_goster, kuvvet_matrisi_yazi, ode_goster
 from cekirdek.ustel import UstelToplam
 from sayfalar.ispat import ozvektor_mu_dene, teorem_dene, vektor_dene
 
@@ -57,6 +57,7 @@ def kendin_dene():
         ode = st.checkbox("X' = AX sistemini de çöz", key="alg_k_ode")
         x0 = st.text_input("X(0) (isteğe bağlı, ör. 1 1 1)", "", key="alg_k_x0") if ode else ""
         kuv = st.checkbox("Aᵏ formülünü de bul", key="alg_k_kuv")
+        ch = st.checkbox("Cayley-Hamilton ile A⁻¹ de bul", key="alg_k_ch")
     with c2:
         try:
             A = matris_oku(metin)
@@ -78,8 +79,10 @@ def kendin_dene():
                 if kuv:
                     kuvvet_goster(A, r)
                 ozet_goster(r)                         # P, D, Aᵏ, e^(At), A⁻¹
+            if ch:
+                cayley_hamilton_goster(A)              # Δ(A) = 0'dan A⁻¹
 
-        anahtar = "algk_" + hashlib.md5(f"{metin}|{ode}|{x0}|{kuv}".encode()).hexdigest()[:10]
+        anahtar = "algk_" + hashlib.md5(f"{metin}|{ode}|{x0}|{kuv}|{ch}".encode()).hexdigest()[:10]
         adim_adim(anahtar, coz)
 
 
