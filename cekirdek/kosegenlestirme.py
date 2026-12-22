@@ -493,7 +493,7 @@ def normalize_goster(Q, isimler):
 
 def ozvektorler(A, l):
     """λ özdeğerine ait temel özvektörler: (λI - A)X = 0 sisteminin çözümleri."""
-    M = Matris.birim(A.satir_sayisi) * l - A  # λI - A
+    M = Matris.birim(A.satir_sayisi) * l - A  # λI - A'da λ yerine özdeğer (l) konur
     R, pivotlar, _ = satir_indirge(M)  # Gauss-Jordan
     temel, _ = sifir_uzayi(R, pivotlar)  # serbest değişkenlere 1 ver
     return [tam_sayili(v)[0] for v in temel]  # kesirden kurtar

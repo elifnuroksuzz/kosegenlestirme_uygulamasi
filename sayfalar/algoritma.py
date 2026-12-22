@@ -229,9 +229,9 @@ def ozvektorler_sekme():
     c1, c2 = st.columns([1.15, 1])
     with c1:
         st.markdown("#### 💻 Kod")
+        kod(ozvektorler, "Özvektörler: λ yerine özdeğeri koyma (2. satır)")
         kod(satir_indirge, "Gauss-Jordan (her adımı kaydederek)")
         satir_satir('Pivot: önce 1 ya da −1.', 'Pivotu 1 yap, sütundaki diğer elemanları sıfırla.', 'Pivotsuz sütun = serbest değişken → 1 verip özvektörü oku.', 'Aynı fonksiyon ters matris için de: [A | I] → [I | A⁻¹].')
-        kod(ozvektorler, "Özvektörler")
     with c2:
         dene_basligi("A matrisini yaz. Program özdeğerleri bulur ve **her özdeğer için** λI − A'yı kurup "
                      "λ yerine o özdeğeri koyar, adım adım çözer.")
