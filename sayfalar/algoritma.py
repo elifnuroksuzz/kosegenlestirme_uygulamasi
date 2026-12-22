@@ -6,6 +6,7 @@ Kod parçaları inspect.getsource ile doğrudan çekirdek dosyalarından okunur;
 bu sayfa da kendiliğinden güncellenir.
 """
 
+import hashlib
 import inspect
 import re
 import textwrap
@@ -14,22 +15,65 @@ from pathlib import Path
 
 import streamlit as st
 
-from cekirdek.giris import matris_oku
+from cekirdek.giris import matris_oku, satir_bol
 from cekirdek.kosegenlestirme import (
     ayrisim_goster, birim_yap, carpan_ayirarak_indir, carpanlari, dik_mi, gs_adimi, karakteristik_matris, karakteristik_polinom,
-    kosegenlestir_sade, ozdeger_adaylari, ozdeger_sagla, ozvektor_goster, ozvektorler, simetrik_mi, ters_goster,
+    kosegenlestir, kosegenlestir_sade, ozdeger_adaylari, ozet_goster, ozdeger_sagla, ozvektor_goster, ozvektorler, simetrik_mi, ters_goster,
 )
 from cekirdek.latex import L, carpanli_yazi
 from cekirdek.matris import Matris, ic_carpim_degeri
 from cekirdek.polinom import Polinom
 from cekirdek.satir_indirgeme import satir_indirge, ters
-from cekirdek.sunum import formul, sagla, sayfa_basligi
-from cekirdek.uygulamalar import k_icin, kuvvet_matrisi_yazi
+from cekirdek.sunum import adim_adim, formul, sagla, sayfa_basligi
+from cekirdek.uygulamalar import k_icin, kuvvet_goster, kuvvet_matrisi_yazi, ode_goster
 from cekirdek.ustel import UstelToplam
 from sayfalar.ispat import ozvektor_mu_dene, teorem_dene, vektor_dene
 
 KOK = Path(__file__).resolve().parent.parent
 SORU1 = "4 -12 -3\n1 -3 -1\n1 -4 0"
+
+
+# =============================================================================
+# 6. KENDİN DENE: bütün adımlar tek yerde
+# =============================================================================
+
+def kendin_dene():
+    st.markdown("#### 🧪 Kendin dene: bütün adımlar")
+    st.markdown("Matrisi yaz; program **bütün adımları** sırayla çözer: λI − A, determinant (satır/sütun işlemleri), "
+                "özdeğerler ve sağlama, özvektörler, köşegenleşir mi, simetrik mi, P, D, P⁻¹ ve P⁻¹AP = D. "
+                "Adımlar arasında ◀ ▶ ile gez ya da **Tüm adımları göster**'i aç.")
+    c1, c2 = st.columns([1, 2.2])
+    with c1:
+        metin = st.text_area("Matris A", SORU1, height=130, key="alg_k_A",
+                             help="Her satır bir satır; sayılar boşlukla ayrılır. Kesir de olur: 1/2")
+        st.caption("✏️ Sayıları değiştir, sonra **Ctrl + Enter**'a bas.")
+        ode = st.checkbox("X' = AX sistemini de çöz", key="alg_k_ode")
+        x0 = st.text_input("X(0) (isteğe bağlı, ör. 1 1 1)", "", key="alg_k_x0") if ode else ""
+        kuv = st.checkbox("Aᵏ formülünü de bul", key="alg_k_kuv")
+    with c2:
+        try:
+            A = matris_oku(metin)
+            if not A.kare_mi():
+                raise ValueError("kare matris girilmeli")
+            X0 = Matris.vektor(satir_bol(x0)) if (ode and x0.strip()) else None
+            if X0 is not None and X0.satir_sayisi != A.satir_sayisi:
+                raise ValueError("X(0) boyutu matrisle uyuşmuyor")
+        except Exception as e:  # kullanıcı girişi hatalarını göster
+            st.error(f"Giriş okunamadı: {e}")
+            return
+        formul("A = " + L(A))
+
+        def coz():
+            r = kosegenlestir(A)                       # Adım 1–5: tamamı adım adım
+            if r and r.get("kosegen"):
+                if ode:
+                    ode_goster(A, r, X0)
+                if kuv:
+                    kuvvet_goster(A, r)
+                ozet_goster(r)                         # P, D, Aᵏ, e^(At), A⁻¹
+
+        anahtar = "algk_" + hashlib.md5(f"{metin}|{ode}|{x0}|{kuv}".encode()).hexdigest()[:10]
+        adim_adim(anahtar, coz)
 
 
 # =============================================================================
@@ -427,6 +471,7 @@ SEKMELER = [
     ("3 · Özvektörler", ozvektorler_sekme),
     ("4 · Simetrik mi?", simetrik_sekme),
     ("5 · Köşegenleştirme", ana_algoritma),
+    ("6 · Kendin dene", kendin_dene),
 ]
 
 

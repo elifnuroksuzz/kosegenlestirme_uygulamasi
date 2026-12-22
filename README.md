@@ -27,8 +27,8 @@ Gereken: Python 3.9 veya üstü (kurarken "Add Python to PATH" işaretli). İlk 
 
 ## Algoritma ve kod sayfası
 
-Uygulamadaki **"Algoritma ve kod"** sayfası kodu hiç açmadan anlatmak için yapıldı. 6 sekme var
-(Genel bakış, Karakteristik polinom, Özdeğerler, Özvektörler, Simetrik mi?, Köşegenleştirme). Her sekmede: **fikir → formül → gerçek kod parçası → kısa açıklama → dene**.
+Uygulamadaki **"Algoritma ve kod"** sayfası kodu hiç açmadan anlatmak için yapıldı. 7 sekme var
+(Genel bakış, Karakteristik polinom, Özdeğerler, Özvektörler, Simetrik mi?, Köşegenleştirme, Kendin dene). Her sekmede: **fikir → formül → gerçek kod parçası → kısa açıklama → dene**.
 Kod parçaları doğrudan dosyalardan okunur; kod değişirse sayfa da güncellenir. Genel bakış sekmesi koddaki
 bütün import satırlarını tarayıp hangi kütüphanelerin kullanıldığını listeler.
 
