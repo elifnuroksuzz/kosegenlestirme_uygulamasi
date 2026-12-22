@@ -17,7 +17,7 @@ import streamlit as st
 from cekirdek.giris import matris_oku
 from cekirdek.kosegenlestirme import (
     ayrisim_goster, carpan_ayirarak_indir, carpanlari, gs_adimi, karakteristik_matris, karakteristik_polinom,
-    kosegenlestir_sade, ozdeger_adaylari, ozvektor_goster, ozvektorler, ters_goster,
+    kosegenlestir_sade, ozdeger_adaylari, ozdeger_sagla, ozvektor_goster, ozvektorler, ters_goster,
 )
 from cekirdek.latex import L, carpanli_yazi
 from cekirdek.matris import Matris
@@ -195,50 +195,29 @@ def karakteristik():
 # =============================================================================
 
 def ozdegerler():
-    fikir("""
-    **Rasyonel kök teoremi:** tam sayılı matriste özdeğerler **det A'nın bölenleri** arasındadır.
-    Her aday r için **rI − A tekil mi** (det = 0) diye bakarız; tekilse r bir özdeğerdir.
-    Polinomu açmaya gerek yok.
-    """)
-    formuller(r"\Delta(\lambda) = \lambda^n + \dots + (-1)^n\det A \;\Rightarrow\; \lambda = r \in \mathbb{Z},\;\; r \mid \det A",
-              r"\det(rI - A) = 0 \;\Longleftrightarrow\; r \text{ özdeğer}")
+    formuller(r"\lambda_1 + \lambda_2 + \dots + \lambda_n = a_{11} + a_{22} + \dots + a_{nn} = \mathrm{iz}(A),\qquad "
+              r"\lambda_1 \cdot \lambda_2 \cdots \lambda_n = \det A")
     c1, c2 = st.columns([1.15, 1])
     with c1:
         st.markdown("#### 💻 Kod")
-        kod(ozdeger_adaylari, "Özdeğer adayları")
-        satir_satir("Kesirli eleman varsa d ile çarp (dA tam sayılı).",
-                    "Adaylar: det(dA)'nın bölenleri / d (det = 0 ise 0 da aday).",
-                    "Her aday için det(rI − A) = 0 mı? Evetse özdeğer.",
-                    "Kaç kez olduğu: (λ − r) kaç kez dışarı alındı.")
+        kod(ozdeger_sagla, "Özdeğer sağlaması")
+        satir_satir("Özdeğerleri topla, köşegeni topla: eşit mi?",
+                    "Özdeğerleri çarp, det A'yı bul: eşit mi?")
     with c2:
         dene_basligi()
         try:
             A = matris_kutusu("Matris A", SORU1, "alg_o_A")
             if not A.kare_mi():
                 raise ValueError("kare matris girilmeli")
-            n = A.satir_sayisi
-            adaylar = ozdeger_adaylari(A)
-            formul(r"\det A = " + L(A.det()) + r"\;\Rightarrow\;\text{adaylar: } "
-                   + r",\; ".join(L(a) for a in adaylar[:20]) + (r",\dots" if len(adaylar) > 20 else ""))
-            satirlar = "| aday r | det(rI − A) | özdeğer mi? |\n|:-:|:-:|:-:|\n"
-            for r in adaylar[:30]:
-                d = (Matris.birim(n) * r - A).det()
-                satirlar += f"| ${L(r, False)}$ | ${L(d, False)}$ | {'✅' if d == 0 else ''} |\n"
-            st.markdown(satirlar + ("\n*(ilk 30 aday gösterildi)*" if len(adaylar) > 30 else ""))
             kokler, kalan = carpanlari(karakteristik_polinom(A))
             if kokler:
                 formul(r"\Delta_A(\lambda) = " + carpanli_yazi(kokler, kalan) + r" = 0 \;\Rightarrow\; \text{Ç} = \{"
-                       + r",\; ".join(L(r) for r in sorted(kokler)) + r"\}\qquad ("
-                       + r",\; ".join(f"{L(r)}: {m}\\text{{ kez}}" for r, m in sorted(kokler.items())) + ")")
-            if not kalan.sabit_mi():
-                st.warning("Rasyonel olmayan kökler de var (√ ya da karmaşık).")
+                       + r",\; ".join(L(r) for r in sorted(kokler)) + r"\}")
             ozd = [r for r, m in kokler.items() for _ in range(m)]
-            if len(ozd) == n:
-                sagla(sum(ozd) == A.iz(), f"Özdeğerler toplamı $= {L(sum(ozd))} = \\mathrm{{iz}}(A)$")
-                carpim = Fraction(1)
-                for r in ozd:
-                    carpim *= r
-                sagla(carpim == A.det(), f"Özdeğerler çarpımı $= {L(carpim)} = \\det A$")
+            if len(ozd) == A.satir_sayisi:
+                ozdeger_sagla(A, ozd)
+            else:
+                st.warning("Rasyonel olmayan kökler de var (√ ya da karmaşık); sağlama bu kökler olmadan yapılamaz.")
         except ValueError as e:
             st.error(f"Giriş okunamadı: {e}")
 

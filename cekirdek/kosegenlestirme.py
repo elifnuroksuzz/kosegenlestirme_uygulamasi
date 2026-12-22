@@ -350,6 +350,24 @@ def ozdegerleri_bul(p, n):
     return kokler, sum(kokler.values()) == n, kalan
 
 
+def ozdeger_sagla(A, ozd):
+    """Özdeğer sağlaması:  1) toplam = köşegen toplamı (iz),  2) çarpım = det A."""
+    n = A.satir_sayisi
+    ozd = sorted(ozd, reverse=True)
+    toplam, carpim = sum(ozd), Fraction(1)
+    for l in ozd:
+        carpim *= l
+    iz, detA = A.iz(), A.det()
+    t1, t2 = toplam == iz, carpim == detA
+    yaz("**1) Toplam = köşegen toplamı**\n"
+        f"- Özdeğerler: ${' + '.join(par(l) for l in ozd)} = {L(toplam)}$\n"
+        f"- Köşegen: ${' + '.join(par(A[i, i]) for i in range(n))} = {L(iz)}$ {'✅' if t1 else '❌'}\n\n"
+        "**2) Çarpım = det A**\n"
+        f"- Özdeğerler: ${r' \cdot '.join(par(l) for l in ozd)} = {L(carpim)}$\n"
+        f"- $\\det A = {L(detA)}$ {'✅' if t2 else '❌'}")
+    return t1 and t2
+
+
 def _kapali_olmayan_kokler(kalan):
     """Rasyonel olmayan kökleri yazı olarak verir (2. derece ise tam, değilse yaklaşık)."""
     if kalan.derece() == 2:
@@ -368,8 +386,9 @@ def ozvektor_goster(A, l, sayac):
     xs = [f"x_{{{i+1}}}" for i in range(n)]
     M = Matris.birim(n) * l - A
     baslik(f"Özvektör: λ = {l}")
-    yaz(f"**$\\lambda = {L(l)}$ için** $(\\lambda I - A)X = 0$ sistemi:")
-    formul(f"{par(l)}I - A = " + L(M))
+    yaz(f"**$\\lambda = {L(l)}$ için** $(\\lambda I - A)X = 0$ sistemi. Önce $\\lambda I - A$, sonra λ yerine ${L(l)}$:")
+    formul(r"\lambda I - A = " + L(karakteristik_matris(A)) + r"\;\xrightarrow{\;\lambda\, =\, " + L(l) + r"\;}\;"
+           + L(M))
 
     # Gauss-Jordan
     R, piv, adimlar = satir_indirge(M)
@@ -541,21 +560,8 @@ def kosegenlestir(A, ad="A"):
     formul(r"\det(\lambda I - A) = 0 \;\Rightarrow\; "
            + renkli(r",\;\; ".join(f"\\lambda_{{{i+1}}} = {L(l)}" for i, l in enumerate(ozd)), "ozdeger"))
 
-    # Sağlama 1: iz = özdeğerler toplamı
-    iz = A.iz()
-    iz_yazi = " + ".join(par(A[i, i]) for i in range(n))
-    sagla(iz == sum(ozd),
-          f"$\\mathrm{{iz}}(A) = {iz_yazi} = {L(iz)}$ ve "
-          f"$\\lambda_1 + \\dots + \\lambda_{n} = {' + '.join(par(l) for l in ozd)} = {L(sum(ozd))}$  "
-          "(köşegen toplamı = özdeğerler toplamı)")
-    # Sağlama 2: determinant = özdeğerler çarpımı
+    ozdeger_sagla(A, ozd)                                    # toplam = iz,  çarpım = det
     detA = A.det()
-    carpim = Fraction(1)
-    for l in ozd:
-        carpim *= l
-    sagla(detA == carpim,
-          f"$\\det A = {L(detA)}$ ve $\\lambda_1 \\cdots \\lambda_{n} = "
-          f"{' '.join(par(l) for l in ozd)} = {L(carpim)}$  (determinant = özdeğerler çarpımı)")
     if detA == 0:
         bilgi("0 bir özdeğer → $\\det A = 0$ → A tersinir **değil**.")
 
