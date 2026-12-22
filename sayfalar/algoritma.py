@@ -23,7 +23,6 @@ from cekirdek.latex import L, carpanli_yazi
 from cekirdek.matris import Matris
 from cekirdek.polinom import Polinom
 from cekirdek.satir_indirgeme import satir_indirge, ters
-from cekirdek.sayilar import sayi_oku
 from cekirdek.sunum import formul, sagla, sayfa_basligi
 from cekirdek.uygulamalar import k_icin, kuvvet_matrisi_yazi
 from cekirdek.ustel import UstelToplam
@@ -239,14 +238,23 @@ def ozvektorler_sekme():
         satir_satir('Pivot: önce 1 ya da −1.', 'Pivotu 1 yap, sütundaki diğer elemanları sıfırla.', 'Pivotsuz sütun = serbest değişken → 1 verip özvektörü oku.', 'Aynı fonksiyon ters matris için de: [A | I] → [I | A⁻¹].')
         kod(ozvektorler, "Özvektörler")
     with c2:
-        dene_basligi("A matrisini ve bir özdeğeri yaz. λI − A'yı program kendisi kurar, sonra λ yerine özdeğeri koyar.")
+        dene_basligi("A matrisini yaz. Program özdeğerleri bulur ve **her özdeğer için** λI − A'yı kurup "
+                     "λ yerine o özdeğeri koyar, adım adım çözer.")
         try:
             A = matris_kutusu("Matris A", SORU1, "alg_g_A")
-            l = sayi_oku(st.text_input("Özdeğer λ", "1", key="alg_g_l"))
-            if (Matris.birim(A.satir_sayisi) * l - A).det() != 0:
-                st.warning(f"det(λI − A) ≠ 0 → λ = {l} bir özdeğer değil; sistemin tek çözümü X = 0.")
+            if not A.kare_mi():
+                raise ValueError("kare matris girilmeli")
+            kokler, kalan = carpanlari(karakteristik_polinom(A))
+            if not kokler:
+                st.warning("Rasyonel özdeğer yok (√ ya da karmaşık); adım adım özvektör gösterilemiyor.")
             else:
-                ozvektor_goster(A, l, 1)
+                formul(r"\text{Ç} = \{" + r",\; ".join(L(r) for r in sorted(kokler)) + r"\}")
+                sayac = 1
+                for l in sorted(kokler):                     # her özdeğer için ayrı ayrı
+                    vs = ozvektor_goster(A, l, sayac)
+                    sayac += len(vs)
+                if not kalan.sabit_mi():
+                    st.warning("Rasyonel olmayan özdeğerler de var; onların özvektörleri gösterilmiyor.")
         except ValueError as e:
             st.error(f"Giriş okunamadı: {e}")
     with st.expander("🧪 Ters matrisi dene ([A | I] → [I | A⁻¹], adım adım)"):
