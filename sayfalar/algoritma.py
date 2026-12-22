@@ -231,8 +231,7 @@ def ozvektorler_sekme():
     (λI − A)X = 0 sistemini **satır işlemleriyle** çözüyoruz: pivot seç → 1 yap → sütunu sıfırla.
     """)
     formuller(r"R_i \to R_i - f\,R_p \quad(\text{pivot sütununu sıfırla}),\qquad "
-              r"x_{\text{pivot}} = -\sum_{s\,\in\,\text{serbest}} R_{i s}\, x_s",
-              r"\text{Ters matris: } [\,A \mid I\,] \;\xrightarrow{\text{Gauss-Jordan}}\; [\,I \mid A^{-1}\,]")
+              r"x_{\text{pivot}} = -\sum_{s\,\in\,\text{serbest}} R_{i s}\, x_s")
     c1, c2 = st.columns([1.15, 1])
     with c1:
         st.markdown("#### 💻 Kod")
@@ -240,7 +239,7 @@ def ozvektorler_sekme():
         satir_satir('Pivot: önce 1 ya da −1.', 'Pivotu 1 yap, sütundaki diğer elemanları sıfırla.', 'Pivotsuz sütun = serbest değişken → 1 verip özvektörü oku.', 'Aynı fonksiyon ters matris için de: [A | I] → [I | A⁻¹].')
         kod(ozvektorler, "Özvektörler")
     with c2:
-        dene_basligi("Matrisi ve bir özdeğeri yaz; adımları ve özvektörü görelim.")
+        dene_basligi("A matrisini ve bir özdeğeri yaz. λI − A'yı program kendisi kurar, sonra λ yerine özdeğeri koyar.")
         try:
             A = matris_kutusu("Matris A", SORU1, "alg_g_A")
             l = sayi_oku(st.text_input("Özdeğer λ", "1", key="alg_g_l"))
@@ -251,6 +250,7 @@ def ozvektorler_sekme():
         except ValueError as e:
             st.error(f"Giriş okunamadı: {e}")
     with st.expander("🧪 Ters matrisi dene ([A | I] → [I | A⁻¹], adım adım)"):
+        formul(r"\text{Ters matris: } [\,A \mid I\,] \;\xrightarrow{\text{Gauss-Jordan}}\; [\,I \mid A^{-1}\,]")
         try:
             B = matris_kutusu("Matris", "3 4 1\n1 1 0\n1 0 1", "alg_g_ters")
             if not B.kare_mi():
