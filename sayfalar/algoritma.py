@@ -161,11 +161,6 @@ def karakteristik():
         st.markdown("#### 💻 Kod")
         kod(karakteristik_matris, "λI − A (işaretlerin değiştiği yer)")
         kod(carpan_ayirarak_indir, "Satır/sütun işlemleriyle (λ − r) çarpanını dışarı alma")
-        satir_satir("Adayları λ yerine koy; matris tekil mi? (det = 0)",
-                    "Tekilse sütun bağıntısını bul (ör. C₁ + C₃ = 0).",
-                    "Aynı sütun işlemini λ'lı matriste yap → sütun (λ − r)'nin katı → dışarı al.",
-                    "Satır işlemiyle 1. sütunu (1, 0, 0) yap → 1. sütuna göre aç, minör kalır.",
-                    "2×2 kalınca ad − bc. Satır/sütun değiştirince işaret değişir.")
     with c2:
         dene_basligi("Matrisi yaz; satır/sütun işlemlerini ve çarpanları görelim.")
         try:
