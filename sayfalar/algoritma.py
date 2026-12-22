@@ -249,10 +249,21 @@ def ozvektorler_sekme():
                 st.warning("Rasyonel özdeğer yok (√ ya da karmaşık); adım adım özvektör gösterilemiyor.")
             else:
                 formul(r"\text{Ç} = \{" + r",\; ".join(L(r) for r in sorted(kokler)) + r"\}")
-                sayac = 1
+                vektorler, kosegen = [], []
                 for l in sorted(kokler):                     # her özdeğer için ayrı ayrı
-                    vs = ozvektor_goster(A, l, sayac)
-                    sayac += len(vs)
+                    vs = ozvektor_goster(A, l, len(vektorler) + 1)
+                    vektorler += vs
+                    kosegen += [l] * len(vs)
+                # P ve D: özvektörler P'nin sütunları, özdeğerler aynı sırayla D'nin köşegeninde
+                st.markdown("#### P ve D")
+                if len(vektorler) == A.satir_sayisi:
+                    P, D = Matris.sutunlardan(vektorler), Matris.kosegen(kosegen)
+                    st.markdown("Özvektörler **P'nin sütunları**, özdeğerler **aynı sırayla** D'nin köşegeninde:")
+                    formul("P = [P_1\\; P_2\\; \\cdots] = " + L(P) + r",\qquad D = " + L(D))
+                    sagla(A * P == P * D, "$AP = PD$ (her sütunda $AP_i = \\lambda_i P_i$).")
+                else:
+                    st.warning(f"Toplam {len(vektorler)} bağımsız özvektör var, {A.satir_sayisi} gerekiyor → "
+                               "P kurulamaz, A köşegenleşmez.")
                 if not kalan.sabit_mi():
                     st.warning("Rasyonel olmayan özdeğerler de var; onların özvektörleri gösterilmiyor.")
         except ValueError as e:
