@@ -37,6 +37,10 @@ SORU1 = "4 -12 -3\n1 -3 -1\n1 -4 0"
 # 6. KENDİN DENE: bütün adımlar tek yerde
 # =============================================================================
 
+ORNEKLER = {2: "2 1\n1 2", 3: SORU1, 4: "2 1 0 0\n0 2 0 0\n0 0 1 1\n0 0 0 3",
+            5: "1 0 0 0 0\n0 2 1 0 0\n0 0 3 0 0\n0 0 0 3 1\n0 0 0 0 4"}
+
+
 def kendin_dene():
     st.markdown("#### 🧪 Kendin dene: bütün adımlar")
     st.markdown("Matrisi yaz; program **bütün adımları** sırayla çözer: λI − A, determinant (satır/sütun işlemleri), "
@@ -44,8 +48,11 @@ def kendin_dene():
                 "Adımlar arasında ◀ ▶ ile gez ya da **Tüm adımları göster**'i aç.")
     c1, c2 = st.columns([1, 2.2])
     with c1:
-        metin = st.text_area("Matris A", SORU1, height=130, key="alg_k_A",
-                             help="Her satır bir satır; sayılar boşlukla ayrılır. Kesir de olur: 1/2")
+        boyut = st.selectbox("Matris kaç × kaç?", [2, 3, 4, 5], index=1, format_func=lambda k: f"{k} × {k}",
+                             key="alg_k_n")
+        metin = st.text_area(f"Matris A ({boyut} × {boyut})", ORNEKLER[boyut], height=40 + 26 * boyut,
+                             key=f"alg_k_A{boyut}",
+                             help=f"{boyut} satır, her satırda {boyut} sayı (boşlukla). Kesir de olur: 1/2")
         st.caption("✏️ Sayıları değiştir, sonra **Ctrl + Enter**'a bas.")
         ode = st.checkbox("X' = AX sistemini de çöz", key="alg_k_ode")
         x0 = st.text_input("X(0) (isteğe bağlı, ör. 1 1 1)", "", key="alg_k_x0") if ode else ""
@@ -53,8 +60,8 @@ def kendin_dene():
     with c2:
         try:
             A = matris_oku(metin)
-            if not A.kare_mi():
-                raise ValueError("kare matris girilmeli")
+            if not A.kare_mi() or A.satir_sayisi != boyut:
+                raise ValueError(f"{boyut} × {boyut} matris girilmeli ({boyut} satır, her satırda {boyut} sayı)")
             X0 = Matris.vektor(satir_bol(x0)) if (ode and x0.strip()) else None
             if X0 is not None and X0.satir_sayisi != A.satir_sayisi:
                 raise ValueError("X(0) boyutu matrisle uyuşmuyor")
