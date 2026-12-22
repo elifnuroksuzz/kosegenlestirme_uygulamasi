@@ -427,7 +427,6 @@ SEKMELER = [
     ("3 · Özvektörler", ozvektorler_sekme),
     ("4 · Simetrik mi?", simetrik_sekme),
     ("5 · Köşegenleştirme", ana_algoritma),
-    ("6 · Uygulamalar", uygulamalar),
 ]
 
 
