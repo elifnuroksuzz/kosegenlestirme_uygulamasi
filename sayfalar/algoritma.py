@@ -16,11 +16,11 @@ import streamlit as st
 
 from cekirdek.giris import matris_oku
 from cekirdek.kosegenlestirme import (
-    ayrisim_goster, carpan_ayirarak_indir, carpanlari, gs_adimi, karakteristik_matris, karakteristik_polinom,
-    kosegenlestir_sade, ozdeger_adaylari, ozdeger_sagla, ozvektor_goster, ozvektorler, ters_goster,
+    ayrisim_goster, birim_yap, carpan_ayirarak_indir, carpanlari, dik_mi, gs_adimi, karakteristik_matris, karakteristik_polinom,
+    kosegenlestir_sade, ozdeger_adaylari, ozdeger_sagla, ozvektor_goster, ozvektorler, simetrik_mi, ters_goster,
 )
 from cekirdek.latex import L, carpanli_yazi
-from cekirdek.matris import Matris
+from cekirdek.matris import Matris, ic_carpim_degeri
 from cekirdek.polinom import Polinom
 from cekirdek.satir_indirgeme import satir_indirge, ters
 from cekirdek.sunum import formul, sagla, sayfa_basligi
@@ -281,7 +281,7 @@ def ozvektorler_sekme():
 # 4. SİMETRİK Mİ? (GRAM-SCHMIDT)
 # =============================================================================
 
-def simetrik_mi():
+def simetrik_sekme():
     fikir("""
     **A = Aᵀ mi?** Simetrikse farklı özdeğerlerin özvektörleri zaten diktir; aynı özdeğerinkiler **Gram-Schmidt** ile
     dikleştirilir, sonra birim yapılır → **Q**, ve Q⁻¹ = Qᵀ. Simetrik değilse P⁻¹ Gauss-Jordan ile hesaplanır.
@@ -289,23 +289,42 @@ def simetrik_mi():
     c1, c2 = st.columns([1.15, 1])
     with c1:
         st.markdown("#### 💻 Kod")
-        kod(gs_adimi, "Gram-Schmidt'in bir adımı")
-        satir_satir('Önceki her vektör yönündeki parçayı çıkar.', 'Kalan vektör hepsine dik.', '√5, 3√2 gibi uzunluklar ondalığa çevrilmeden tutulur → QᵀQ tam I.')
+        kod(simetrik_mi, "1) Simetrik mi?  (aᵢⱼ = aⱼᵢ)")
+        kod(dik_mi, "2) Özvektörler dik mi?  (iç çarpım = 0)")
+        kod(gs_adimi, "3) Dik değilse: Gram-Schmidt'in bir adımı")
+        kod(birim_yap, "4) Birim vektör → Q'nun sütunları")
+        satir_satir('Simetrik değilse P⁻¹ Gauss-Jordan ile; simetrikse devam.',
+                    'Farklı özdeğerlerin özvektörleri zaten dik (iç çarpım 0).',
+                    'Aynı özdeğerin özvektörleri dik değilse Gram-Schmidt: önceki yönlerdeki parçayı çıkar.',
+                    'Her vektörü uzunluğuna böl → Q; Q⁻¹ = Qᵀ.')
     with c2:
         dene_basligi("Matris simetrik mi?")
         try:
             A = matris_kutusu("Matris A", SORU1, "alg_s_A")
             st.caption("Varsayılan Soru 1 matrisi. Simetrik örnek için: 3 2 4 / 2 0 2 / 4 2 3")
             formul("A = " + L(A) + r",\qquad A^T = " + L(A.T))
-            n = A.satir_sayisi
-            farkli = [(i, j) for i in range(n) for j in range(i + 1, n) if A[i, j] != A[j, i]]
-            if not farkli:
-                sagla(True, "Köşegene göre karşılıklı bütün elemanlar eşit ($a_{ij} = a_{ji}$) → $A = A^T$, "
-                            "**simetrik**: özvektörler dik yapılır, $Q^{-1} = Q^T$.")
-            else:
-                i, j = farkli[0]
+            simetrik, yer = simetrik_mi(A)
+            if not simetrik:
+                i, j = yer
                 st.warning(f"$a_{{{i+1}{j+1}}} = {L(A[i, j])}$, $a_{{{j+1}{i+1}}} = {L(A[j, i])}$: eşit değil → "
                            "simetrik **değil**. $Q^T$ kısayolu yok, $P^{-1}$ hesaplanacak (Gauss-Jordan).")
+            else:
+                sagla(True, "Köşegene göre karşılıklı bütün elemanlar eşit ($a_{ij} = a_{ji}$) → $A = A^T$, **simetrik**.")
+                kokler, _ = carpanlari(karakteristik_polinom(A))
+                vs, lams = [], []
+                for l in sorted(kokler):
+                    for v in ozvektorler(A, l):
+                        vs.append(v)
+                        lams.append(l)
+                formul(r",\quad ".join(f"\\lambda = {L(l)}:\\; P_{{{k+1}}} = {L(v)}" for k, (l, v) in enumerate(zip(lams, vs))))
+                st.markdown("**Özvektörler dik mi?** (iç çarpım = 0)")
+                for a in range(len(vs)):
+                    for b in range(a + 1, len(vs)):
+                        d = ic_carpim_degeri(vs[a], vs[b])
+                        ayni = lams[a] == lams[b]
+                        not_ = "aynı özdeğer" if ayni else "farklı özdeğer"
+                        sonuc = "dik ✅" if dik_mi(vs[a], vs[b]) else ("dik değil → Gram-Schmidt" if ayni else "dik değil ❌")
+                        st.markdown(f"- $\\langle P_{{{a+1}}}, P_{{{b+1}}}\\rangle = {L(d)}$ ({not_}): {sonuc}")
         except ValueError as e:
             st.error(f"Giriş okunamadı: {e}")
     st.markdown("#### 🧪 Vektörlerle Gram-Schmidt dene")
@@ -404,7 +423,7 @@ SEKMELER = [
     ("1 · Karakteristik polinom", karakteristik),
     ("2 · Özdeğerler", ozdegerler),
     ("3 · Özvektörler", ozvektorler_sekme),
-    ("4 · Simetrik mi?", simetrik_mi),
+    ("4 · Simetrik mi?", simetrik_sekme),
     ("5 · Köşegenleştirme", ana_algoritma),
     ("6 · Uygulamalar", uygulamalar),
 ]

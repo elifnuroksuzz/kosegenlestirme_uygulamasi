@@ -433,6 +433,28 @@ def ozvektor_goster(A, l, sayac):
 # ADIM 7: BİRİM VEKTÖR   uᵢ = Qᵢ / ‖Qᵢ‖
 # =============================================================================
 
+def simetrik_mi(A):
+    """A = Aᵀ mi? Köşegene göre karşılıklı elemanlar eşit mi (aᵢⱼ = aⱼᵢ)?
+    Dönüş: (True, None) ya da (False, eşit olmayan ilk (i, j))"""
+    n = A.satir_sayisi
+    for i in range(n):
+        for j in range(i + 1, n):
+            if A[i, j] != A[j, i]:          # karşılıklı iki eleman farklı
+                return False, (i, j)
+    return True, None
+
+
+def dik_mi(u, v):
+    """İki vektör dik mi?  <u, v> = u₁v₁ + u₂v₂ + ... = 0"""
+    return ic_carpim_degeri(u, v) == 0
+
+
+def birim_yap(v):
+    """Birim vektör: u = v / ‖v‖,  ‖v‖ = √<v, v>  (√ ondalığa çevrilmez)"""
+    uzunluk, _ = norm(v)
+    return v / uzunluk
+
+
 def gs_adimi(v, oncekiler):
     """Gram-Schmidt'in TEK adımı (sadece hesap):
     Qₖ = Pₖ - Σ <Pₖ, Qⱼ>/<Qⱼ, Qⱼ> · Qⱼ
@@ -537,7 +559,7 @@ def kosegenlestir(A, ad="A"):
     """Bir matrisi adım adım köşegenleştirir, tüm sağlamaları yapar.
     Dönüş: sözlük (kosegen, simetrik, ozd, P, Pinv, D, Pint, Pint_inv) ya da None."""
     n = A.satir_sayisi
-    simetrik = A == A.T
+    simetrik, _ = simetrik_mi(A)
 
     # ---- Adım 1 ----
     baslik("Adım 1: Karakteristik polinom")
