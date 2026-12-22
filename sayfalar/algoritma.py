@@ -26,7 +26,7 @@ from cekirdek.satir_indirgeme import satir_indirge, ters
 from cekirdek.sunum import formul, sagla, sayfa_basligi
 from cekirdek.uygulamalar import k_icin, kuvvet_matrisi_yazi
 from cekirdek.ustel import UstelToplam
-from sayfalar.ispat import kendi_matris_dene, ozvektor_mu_dene, teorem_dene, vektor_dene
+from sayfalar.ispat import ozvektor_mu_dene, teorem_dene, vektor_dene
 
 KOK = Path(__file__).resolve().parent.parent
 SORU1 = "4 -12 -3\n1 -3 -1\n1 -4 0"
@@ -379,8 +379,6 @@ def ana_algoritma():
                     sagla(A * Ainv == Matris.birim(A.satir_sayisi), "$A\\,A^{-1} = I$")
         except ValueError as e:
             st.error(f"Giriş okunamadı: {e}")
-    st.markdown("#### 🧪 Adım adım tam çözüm (tüm sağlamalarla)")
-    kendi_matris_dene()
 
 
 # =============================================================================
