@@ -154,22 +154,21 @@ def genel_bakis():
 # =============================================================================
 
 def karakteristik():
-    formuller(r"\lambda = r:\;\; y_1R_1 + y_2R_2 + \dots = 0 \;\Rightarrow\; R_k \to R_k + \textstyle\sum y_iR_i"
-              r"\;\Rightarrow\; R_k = (\lambda - r)\cdot(\text{sabitler})",
-              r"\det(\dots) = (\lambda - r)\,\det(\dots),\qquad "
-              r"R_i \leftrightarrow R_j:\ \text{işaret değişir},\qquad R_i \to R_i + kR_j:\ \text{değişmez}")
+    formuller(r"\lambda = r:\;\; C_1 + C_3 = 0 \;\Rightarrow\; C_1 \to C_1 + C_3 \;\Rightarrow\; C_1 = (\lambda - r)\cdot(\text{sabitler})",
+              r"\text{1. sütun } (1, 0, 0) \;\Rightarrow\; \det = 1\cdot(\text{minör}),\qquad "
+              r"\begin{vmatrix} a & b \\ c & d \end{vmatrix} = ad - bc")
     c1, c2 = st.columns([1.15, 1])
     with c1:
         st.markdown("#### 💻 Kod")
         kod(karakteristik_matris, "λI − A (işaretlerin değiştiği yer)")
-        kod(carpan_ayirarak_indir, "Satır işlemleriyle (λ − r) çarpanını dışarı alma")
-        satir_satir("Adayları λ yerine koy; blok tekil mi? (det = 0)",
-                    "Tekilse satır bağıntısını bul: yᵀ·M(r) = 0.",
-                    "Rₖ → Rₖ + Σ yᵢRᵢ → satır (λ − r)'nin katı → dışarı al.",
-                    "Sabit satırı pivot yap, altını sıfırla (elemanlar 1. derece kalır).",
-                    "Satır/sütun değiştirince işaret değişir. Sonda: işaret · çarpanlar · köşegen.")
+        kod(carpan_ayirarak_indir, "Satır/sütun işlemleriyle (λ − r) çarpanını dışarı alma")
+        satir_satir("Adayları λ yerine koy; matris tekil mi? (det = 0)",
+                    "Tekilse sütun bağıntısını bul (ör. C₁ + C₃ = 0).",
+                    "Aynı sütun işlemini λ'lı matriste yap → sütun (λ − r)'nin katı → dışarı al.",
+                    "Satır işlemiyle 1. sütunu (1, 0, 0) yap → 1. sütuna göre aç, minör kalır.",
+                    "2×2 kalınca ad − bc. Satır/sütun değiştirince işaret değişir.")
     with c2:
-        dene_basligi("Matrisi yaz; satır işlemlerini ve çarpanları görelim.")
+        dene_basligi("Matrisi yaz; satır/sütun işlemlerini ve çarpanları görelim.")
         try:
             A = matris_kutusu("Matris A", SORU1, "alg_c_A")
             if not A.kare_mi():

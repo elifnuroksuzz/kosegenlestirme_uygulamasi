@@ -17,7 +17,7 @@ Hesapların hepsi kendi yazdığımız Matris / Polinom / Kok sınıflarıyla ya
 from fractions import Fraction
 
 from cekirdek.latex import (
-    carpanli_yazi, dogrusal_yazi, ikinci_derece_kok_yazi, kuvvet_yazi, ustel_yazi,
+    carpanli_yazi, dogrusal_yazi, ikinci_derece_kok_yazi, kuvvet_yazi, polinom_yazi, ustel_yazi,
 )
 from cekirdek.matris import Matris, ic_carpim_degeri
 from cekirdek.polinom import Polinom, bol, ikinci_derece_kokler, rasyonel_kokler, sayisal_kokler
@@ -32,14 +32,12 @@ from cekirdek.yardimci import (
 
 # =============================================================================
 # ADIM 1: KARAKTERİSTİK POLİNOM  det(λI - A)
-#   Elementer satır işlemleriyle, (λ - r) çarpanlarını DIŞARI ALARAK.
-#   λ², λ³ hiç oluşmaz; determinant doğrudan çarpanlarıyla çıkar.
-#
-#   Fikir: λ yerine r koyunca matris tekil oluyorsa (det = 0), satırlar arasında
-#   bir bağıntı vardır:  y₁R₁ + y₂R₂ + ... = 0.  Aynı birleşimi λ'lı matriste yaparsak
-#       Rₖ → Rₖ + Σ yᵢ·Rᵢ     ⇒     Rₖ'nin her elemanı (λ - r)'nin katı olur.
-#   (λ - r)'yi determinanttan dışarı alırız; Rₖ sabit sayılara döner.
-#   Sabit satırı pivot yapıp altını sıfırlarız; elemanlar 1. dereceden kalır. Tekrar.
+#   Açılım yok, λ³ yok. Tahtadaki gibi:
+#     1) λ = r koyunca matris tekilse sütunlar arasında bağıntı vardır (ör. C₁ + C₃ = 0).
+#        Aynı sütun işlemini λ'lı matriste yap → o sütunun her elemanı (λ - r)'nin katı olur.
+#     2) (λ - r)'yi sütundan dışarı al.
+#     3) Satır işlemiyle ilk sütunu (1, 0, 0) yap.
+#     4) 1. sütuna göre aç → tek minör kalır. 2x2 kalınca ad - bc ile bitir.
 # =============================================================================
 
 def karakteristik_matris(A):
@@ -75,8 +73,8 @@ def _cikar(x, r):
 
 
 def carpan_ayirarak_indir(M, adaylar):
-    """λI - A'yı üst üçgene getirir; her adımda bir (λ - r) çarpanını dışarı alır.
-    Sonunda:  det = işaret · (dışarı alınan çarpanlar) · (köşegendeki sabitler)"""
+    """Sütun işlemiyle (λ - r)'yi dışarı alır, satır işlemiyle 1. sütunu (1, 0, ..., 0) yapar,
+    minöre geçer. 2x2 minör kalınca durur (onun determinantı ad - bc)."""
     U = M.kopya()
     n = U.satir_sayisi
     adimlar, carpanlar, isaret = [], [], 1
@@ -84,70 +82,70 @@ def carpan_ayirarak_indir(M, adaylar):
     def kaydet(islem):
         adimlar.append((islem, U.kopya(), list(carpanlar), isaret, s))
 
-    s = 0                                                 # aktif bloğun ilk satırı (sütunu)
-    while s < n:
+    s = 0                                                 # minörün ilk satırı/sütunu
+    while n - s > 2:
         blok = range(s, n)
         deger_al = lambda r: Matris([[_deger(U[i, j], r) for j in blok] for i in blok])
 
-        # 1) λ = r koyunca blok tekil mi?  (det = 0 ise r bir özdeğer)
+        # 1) λ = r koyunca minör tekil mi?  (det = 0 ise r bir özdeğer)
         r = next((a for a in adaylar if deger_al(a).det() == 0), None)
         if r is None:                                     # rasyonel kök kalmadı
             break
         Mr = deger_al(r)
 
-        # 2) satır bağıntısı:  yᵀ·Mr = 0   (Mrᵀ'nin sıfır uzayı), tam sayılı yapılır
-        Rt, piv, _ = satir_indirge(Mr.T)
+        # 2) sütun bağıntısı:  Mr·x = 0  (Gauss-Jordan), tam sayılı yapılır
+        R, piv, _ = satir_indirge(Mr)
         secenekler = []
-        for v in sifir_uzayi(Rt, piv)[0]:
-            y = tam_sayili(v)[0]
-            y = {s + i: y[i, 0] for i in range(len(blok)) if y[i, 0] != 0}
-            for k in y:                                   # Rₖ değişecek satır
+        for v in sifir_uzayi(R, piv)[0]:
+            x = tam_sayili(v)[0]
+            x = {s + i: x[i, 0] for i in range(len(blok)) if x[i, 0] != 0}
+            for k in x:                                   # Cₖ değişecek sütun
                 w = [0] * n
-                for i, yi in y.items():
-                    w = [a + Fraction(yi, y[k]) * b for a, b in zip(w, U.satir_al(i))]
-                w = [_cikar(x, r) for x in w]
-                puan = (w[s] == 0, abs(y[k]) != 1, len(y), abs(w[s]) != 1, k)
-                secenekler.append((puan, y, k))
-        _, y, k = min(secenekler, key=lambda t: t[0])
-        if y[k] < 0:                                      # Rₖ'nin katsayısı pozitif olsun
-            y = {i: -yi for i, yi in y.items()}
-        if len(blok) > 1:
-            kaydet(("bagint", r, Mr, y, k))
+                for i, xi in x.items():
+                    w = [a + Fraction(xi, x[k]) * b for a, b in zip(w, U.sutun_al(i))]
+                w = [_cikar(e, r) for e in w]
+                bir_var = any(abs(w[i]) == 1 for i in blok)
+                puan = (k != s, not bir_var, abs(x[k]) != 1, len(x), k)
+                secenekler.append((puan, x, k))
+        _, x, k = min(secenekler, key=lambda t: t[0])
+        if x[k] < 0:
+            x = {i: -xi for i, xi in x.items()}
+        kaydet(("bagint", r, Mr, x, k))
 
-        # 3) Rₖ → Rₖ + (yᵢ/yₖ)·Rᵢ   (her işlem ayrı adım)
-        for i, yi in y.items():
+        # 3) Cₖ → Cₖ + (xᵢ/xₖ)·Cᵢ
+        for i, xi in x.items():
             if i != k:
-                c = Fraction(yi, y[k])
-                U.satir_koy(k, [a + c * b for a, b in zip(U.satir_al(k), U.satir_al(i))])
-                kaydet(("ekle", k, i, c))
+                c = Fraction(xi, x[k])
+                U.sutun_koy(k, [a + c * b for a, b in zip(U.sutun_al(k), U.sutun_al(i))])
+                kaydet(("sutun_ekle", k, i, c))
 
-        # 4) Rₖ'nin her elemanı (λ - r)'nin katı → dışarı al
-        U.satir_koy(k, [_cikar(x, r) for x in U.satir_al(k)])
+        # 4) Cₖ'nin her elemanı (λ - r)'nin katı → dışarı al
+        U.sutun_koy(k, [_cikar(e, r) for e in U.sutun_al(k)])
         carpanlar.append(r)
-        kaydet(("cikar", k, r))
+        kaydet(("sutun_cikar", k, r))
 
-        # 5) sabit satırı bloğun en üstüne al (satır/sütun değiştirmek işareti değiştirir)
+        # 5) bu sütunu minörün 1. sütunu yap; pivotu (önce ±1) en üste al  (değiştirme → işaret değişir)
         if k != s:
-            U.satir_degistir(s, k)
-            isaret = -isaret
-            kaydet(("degistir", s, k))
-        if U[s, s] == 0:
-            j = next(j for j in blok if U[s, j] != 0)
             for i in range(n):
-                U[i, s], U[i, j] = U[i, j], U[i, s]
+                U[i, s], U[i, k] = U[i, k], U[i, s]
             isaret = -isaret
-            kaydet(("sutun_degistir", s, j))
+            kaydet(("sutun_degistir", s, k))
+        p = min((i for i in blok if U[i, s] != 0), key=lambda i: (abs(U[i, s]) != 1, i != s, i))
+        if p != s:
+            U.satir_degistir(s, p)
+            isaret = -isaret
+            kaydet(("degistir", s, p))
 
-        # 6) sabit pivotun altını sıfırla:  Rᵢ → Rᵢ - (aᵢ/pivot)·Rₛ
+        # 6) 1. sütunun altını satır işlemiyle sıfırla:  Rᵢ → Rᵢ - (aᵢ/pivot)·Rₛ
         pivot = U[s, s]
         for i in range(s + 1, n):
             if U[i, s] != 0:
-                c = Polinom.yap(U[i, s]) * (-1 / pivot)
-                c = c.k[0] if c.sabit_mi() else c
-                U.satir_koy(i, [x + c * b for x, b in zip(U.satir_al(i), U.satir_al(s))])
+                c = -U[i, s] / pivot
+                U.satir_koy(i, [e + c * b for e, b in zip(U.satir_al(i), U.satir_al(s))])
                 kaydet(("ekle", i, s, c))
-        if s < n - 1:                                     # 7) 1. sütuna göre aç → minöre geç
-            kaydet(("minor", s, pivot))
+
+        # 7) 1. sütun (pivot, 0, ..., 0) → 1. sütuna göre aç, minöre geç
+        kaydet(("minor", s, pivot))
         s += 1
     return dict(adimlar=adimlar, carpanlar=carpanlar, isaret=isaret, U=U, s=s)
 
@@ -158,7 +156,7 @@ def _kalan_blok(sonuc):
 
 
 def ayrisimdan_polinom(sonuc):
-    """det = işaret · Π(λ - r) · köşegen · (kalan blok)  →  polinom (içeride; ekrana açılmaz)."""
+    """det = işaret · Π(λ - r) · pivotlar · det(kalan minör)  →  polinom."""
     p = Polinom([sonuc["isaret"]])
     for r in sonuc["carpanlar"]:
         p = p * Polinom([-r, 1])
@@ -176,36 +174,39 @@ def karakteristik_polinom(A):
 
 # ---- ekrana yazma ----
 
-def _satir_adi(i):
-    return f"R_{{{i+1}}}"
+def _satir_adi(i, harf="R"):
+    return f"{harf}_{{{i+1}}}"
 
 
 def islem_yazi(islem):
-    """Bir satır işlemini yazıya çevirir."""
+    """Bir satır/sütun işlemini yazıya çevirir."""
     tur = islem[0]
     if tur == "degistir":
         return f"R_{{{islem[1]+1}}} \\leftrightarrow R_{{{islem[2]+1}}}"
     if tur == "sutun_degistir":
         return f"C_{{{islem[1]+1}}} \\leftrightarrow C_{{{islem[2]+1}}}"
-    if tur == "cikar":
+    if tur == "sutun_cikar":
         _, i, r = islem
-        return f"R_{{{i+1}}}\\text{{'den }}{par(lam - r)}\\text{{ dışarı}}"
+        return f"C_{{{i+1}}}\\text{{'den }}{par(lam - r)}\\text{{ dışarı}}"
+    harf = "C" if tur == "sutun_ekle" else "R"
     _, i, j, k = islem
     if isinstance(k, Polinom) and not k.sabit_mi():
-        return f"R_{{{i+1}}} \\to R_{{{i+1}}} + {par(k)}R_{{{j+1}}}"
+        return f"{harf}_{{{i+1}}} \\to {harf}_{{{i+1}}} + {par(k)}{harf}_{{{j+1}}}"
     k = k.k[0] if isinstance(k, Polinom) else k
     isaret = "-" if k < 0 else "+"
     kat = "" if abs(k) == 1 else L(abs(k))
-    return f"R_{{{i+1}}} \\to R_{{{i+1}}} {isaret} {kat}R_{{{j+1}}}"
+    return f"{harf}_{{{i+1}}} \\to {harf}_{{{i+1}}} {isaret} {kat}{harf}_{{{j+1}}}"
 
 
-def _bagint_yazi(y):
-    """{0: 1, 1: -3} → R_1 - 3R_2"""
+def _bagint_yazi(y, harf="C"):
+    """{0: 1, 2: 1} → C_1 + C_3"""
     parca = []
     for i, yi in sorted(y.items()):
         kat = "" if abs(yi) == 1 else str(abs(yi))
-        isaret = "-" if yi < 0 else "+"
-        parca.append(("-" if yi < 0 else "") + f"{kat}R_{{{i+1}}}" if not parca else f" {isaret} {kat}R_{{{i+1}}}")
+        if not parca:
+            parca.append(("-" if yi < 0 else "") + f"{kat}{harf}_{{{i+1}}}")
+        else:
+            parca.append(f" {'-' if yi < 0 else '+'} {kat}{harf}_{{{i+1}}}")
     return "".join(parca)
 
 
@@ -232,18 +233,17 @@ def _goster(B):
 
 
 def _kaydir(islem, s):
-    """Satır numaralarını minörün kendi numaralarına çevirir (R₂ → R₁ gibi)."""
+    """Satır/sütun numaralarını minörün kendi numaralarına çevirir (R₂ → R₁ gibi)."""
     tur = islem[0]
     if tur in ("degistir", "sutun_degistir"):
         return (tur, islem[1] - s, islem[2] - s)
-    if tur == "cikar":
+    if tur == "sutun_cikar":
         return (tur, islem[1] - s, islem[2])
     return (tur, islem[1] - s, islem[2] - s, islem[3])
 
 
 def ayrisim_goster(M, adaylar, ad=r"\lambda I - A"):
-    """Çarpan çıkararak indirgemeyi adım adım yazar. Sütunun altı sıfırlanınca o sütuna göre
-    açılıp minöre geçilir. Dönüş: (kökler {r: kaç kez}, kalan polinom)."""
+    """Determinantı tahtadaki gibi yazar. Dönüş: (kökler {r: kaç kez}, kalan polinom)."""
     sonuc = carpan_ayirarak_indir(M, adaylar)
     n = M.satir_sayisi
     denenen = set()
@@ -253,47 +253,61 @@ def ayrisim_goster(M, adaylar, ad=r"\lambda I - A"):
         for i in range(s):
             sabit *= Mi[i, i]
         if islem[0] == "bagint":
-            _, r, Mr, y, k = islem
+            _, r, Mr, x, k = islem
             carpan = f"$(\\lambda {'-' if r >= 0 else '+'} {L(abs(r))})$"
             if r not in denenen:
                 yaz(f"**Neden λ = {L(r)}?** {L(r)}, özdeğer adaylarından biri (det A'nın böleni). λ yerine {L(r)} koyunca "
-                    f"determinant 0 çıkıyor, yani matris tekil: satırlar arasında bir bağıntı var. Aynı bağıntıyı λ'lı "
-                    f"matriste uygulayınca ${_satir_adi(k - s)}$ satırının her elemanı λ = {L(r)}'de 0 olur, "
+                    f"determinant 0 çıkıyor, yani sütunlar arasında bir bağıntı var. Aynı sütun işlemini λ'lı matriste "
+                    f"yapınca ${_satir_adi(k - s, 'C')}$ sütununun her elemanı λ = {L(r)}'de 0 olur, "
                     f"yani hepsi {carpan}'in katıdır → {carpan}'i dışarı alırız.")
             else:
                 yaz(f"**λ = {L(r)} yine deneniyor** (kök birden fazla kez olabilir): minör yine tekil "
                     f"→ bir {carpan} daha dışarı çıkacak.")
             denenen.add(r)
             formul(f"\\lambda = {L(r)}:\\;" + L(Mr) + r"\qquad "
-                   + renkli(_bagint_yazi({i - s: v for i, v in y.items()}) + " = 0", "islem"))
+                   + renkli(_bagint_yazi({i - s: v for i, v in x.items()}) + " = 0", "islem"))
             continue
         if islem[0] == "minor":
             _, s0, pivot = islem
-            yaz("1. sütunun altı sıfır → **1. sütuna göre açıyoruz**: pivot çarpı minörü.")
+            yaz(f"1. sütun ({L(pivot)}, 0, …, 0) oldu → **1. sütuna göre minör aç**: 0'ların terimleri gider, "
+                f"sadece {L(pivot)}'in minörü kalır ({L(pivot)}'in satırını ve sütununu kapat, işaret +).")
             formul(r"\xrightarrow{\;" + renkli(r"\text{1. sütuna göre aç}", "islem") + r"\;}\;"
-                   + _onek(carp, isaret, sabit) + r"\cdot " + par(pivot) + _goster(_blok(Mi, s0 + 1)))
-            continue
-        if islem[0] == "cikar" and s == n - 1:          # son 1x1 minör: sonuç satırında görünür
+                   + _onek(carp, isaret, sabit) + r"\cdot " + par(pivot) + r"\cdot " + _goster(_blok(Mi, s0 + 1)))
             continue
         formul(r"\xrightarrow{\;" + renkli(islem_yazi(_kaydir(islem, s)), "islem") + r"\;}\;"
                + _onek(carp, isaret, sabit) + vmat(_blok(Mi, s)))
 
+    # kalan minör (2x2 → ad - bc)
     U, s = sonuc["U"], sonuc["s"]
-    kokler = {}
-    for r in sonuc["carpanlar"]:
-        kokler[r] = kokler.get(r, 0) + 1
     sabit = Fraction(sonuc["isaret"])
     for i in range(s):
         sabit *= U[i, i]
-    kalan = Polinom([1])
-    if s < n:
-        kalan = Polinom.yap(_kalan_blok(sonuc).det())
-        yaz("Kalan minörde rasyonel kök yok; onun determinantı doğrudan alınır (kökleri √ ya da karmaşık).")
+    B = _kalan_blok(sonuc)
     onek = _onek(sonuc["carpanlar"], 1, sabit)
-    if s < n:
-        onek = (onek + r"\," if onek not in ("", "-") else onek) + par(kalan)
-    formul(f"\\det({ad}) = " + onek + " = " + renkli(carpanli_yazi(kokler, kalan * sabit), "sonuc"))
-    return kokler, kalan * sabit
+    kalan = Polinom.yap(B.det())
+    if B.satir_sayisi == 2:
+        a, b, c, d = B[0, 0], B[0, 1], B[1, 0], B[1, 1]
+        yaz("Kalan 2×2 determinantı hesaplıyoruz: $ad - bc$.")
+        ad_, bc_ = Polinom.yap(a * d), Polinom.yap(b * c)
+        orta = polinom_yazi(ad_) + (f" {'+' if bc_.k[0] < 0 else '-'} {L(abs(bc_.k[0]))}" if bc_.sabit_mi()
+                                    else " - " + par(bc_))
+        def _carp(x, y):
+            return par(x) + ("" if par(x).endswith(r"\right)") and par(y).startswith(r"\left(") else r"\cdot ") + par(y)
+        formul(onek + r"\left[" + _carp(a, d) + " - " + _carp(b, c) + r"\right] = "
+               + onek + r"\left[" + orta + r"\right] = " + onek + par(kalan))
+    elif B.satir_sayisi > 2:
+        yaz("Bu minörde rasyonel kök yok; determinantı doğrudan alınır (kökleri √ ya da karmaşık).")
+    kokler = {}
+    for r in sonuc["carpanlar"]:
+        kokler[r] = kokler.get(r, 0) + 1
+    kalan_kok, kalan_son = carpanlari(kalan) if kalan.derece() >= 1 else ({}, kalan)
+    for r, m in kalan_kok.items():
+        kokler[r] = kokler.get(r, 0) + m
+    if kalan_kok and kalan.derece() >= 2:
+        formul(par(kalan) + " = " + carpanli_yazi(kalan_kok, kalan_son))
+    formul(f"\\det({ad}) = " + onek + (r"\," if onek not in ("", "-") else "")
+           + carpanli_yazi(kalan_kok, kalan_son) + " = " + renkli(carpanli_yazi(kokler, kalan_son * sabit), "sonuc"))
+    return kokler, kalan_son * sabit
 
 
 def karakteristik_goster(A):

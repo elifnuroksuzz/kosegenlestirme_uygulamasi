@@ -52,7 +52,7 @@ kullanılan formül yazılıdır.
 
 ## Ana algoritma: `kosegenlestir(A)`
 
-1. **Karakteristik polinom:** λI − A kurulur. Polinom açılmaz (λ³ çıkmaz): λ = r koyunca matris tekilse satır bağıntısı (ör. R₁ − 3R₂ = 0) λ'lı matriste uygulanır, satır (λ − r)'nin katı olur ve (λ − r) dışarı alınır; sabit satırla altı sıfırlanır. Sonuç doğrudan çarpanlarıyla çıkar: (λ + 1)(λ − 1)².
+1. **Karakteristik polinom:** λI − A kurulur. Açılım yok: λ = r koyunca bulunan sütun bağıntısıyla (ör. C₁ + C₃ = 0) sütun (λ − r)'nin katı yapılır ve (λ − r) dışarı alınır; satır işlemiyle 1. sütun (1, 0, 0) yapılır, 1. sütuna göre açılır, 2×2 minör ad − bc ile biter. Soru 1: (λ − 1)²(λ + 1).
 2. **Özdeğerler:** adaylar det A'nın bölenleri (rasyonel kök teoremi); det(rI − A) = 0 ise r özdeğer. Katlılık = (λ − r) kaç kez dışarı alındı.
    Sağlama: iz(A) = Σλ, det(A) = Πλ.
 3. **Özvektörler:** her λ için (λI − A)X = 0 Gauss-Jordan ile çözülür. Sağlama: AP = λP.
