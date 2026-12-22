@@ -246,6 +246,7 @@ def ayrisim_goster(M, adaylar, ad=r"\lambda I - A"):
     açılıp minöre geçilir. Dönüş: (kökler {r: kaç kez}, kalan polinom)."""
     sonuc = carpan_ayirarak_indir(M, adaylar)
     n = M.satir_sayisi
+    denenen = set()
     formul(f"\\det({ad}) = " + vmat(M))
     for islem, Mi, carp, isaret, s in sonuc["adimlar"]:
         sabit = Fraction(1)
@@ -253,8 +254,16 @@ def ayrisim_goster(M, adaylar, ad=r"\lambda I - A"):
             sabit *= Mi[i, i]
         if islem[0] == "bagint":
             _, r, Mr, y, k = islem
-            yaz(f"**λ = {L(r)} koyunca** matris tekil, yani satırlar arasında bağıntı var "
-                f"→ ${_satir_adi(k - s)}$ satırını bu bağıntıyla değiştiriyoruz.")
+            carpan = f"$(\\lambda {'-' if r >= 0 else '+'} {L(abs(r))})$"
+            if r not in denenen:
+                yaz(f"**Neden λ = {L(r)}?** {L(r)}, özdeğer adaylarından biri (det A'nın böleni). λ yerine {L(r)} koyunca "
+                    f"determinant 0 çıkıyor, yani matris tekil: satırlar arasında bir bağıntı var. Aynı bağıntıyı λ'lı "
+                    f"matriste uygulayınca ${_satir_adi(k - s)}$ satırının her elemanı λ = {L(r)}'de 0 olur, "
+                    f"yani hepsi {carpan}'in katıdır → {carpan}'i dışarı alırız.")
+            else:
+                yaz(f"**λ = {L(r)} yine deneniyor** (kök birden fazla kez olabilir): minör yine tekil "
+                    f"→ bir {carpan} daha dışarı çıkacak.")
+            denenen.add(r)
             formul(f"\\lambda = {L(r)}:\\;" + L(Mr) + r"\qquad "
                    + renkli(_bagint_yazi({i - s: v for i, v in y.items()}) + " = 0", "islem"))
             continue

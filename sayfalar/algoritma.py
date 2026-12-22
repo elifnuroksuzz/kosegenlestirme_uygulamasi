@@ -104,9 +104,6 @@ def importlari_tara():
 
 
 def genel_bakis():
-    fikir("""
-    Köşegenleştirmeyi **hazır kütüphane olmadan** yaptık. Her sekme bir adım: fikir → formül → kod → dene.
-    """)
     formuller(r"P^{-1}AP = D \qquad (\text{P: özvektörler},\; D: \text{özdeğerler})")
     st.markdown("#### 🗺️ Algoritmanın akışı")
     akis = """
@@ -132,7 +129,7 @@ def genel_bakis():
     except TypeError:
         st.graphviz_chart(akis, use_container_width=True)  # eski sürümler
 
-    st.markdown("#### 📦 Kullanılan kütüphaneler (koddaki import satırları otomatik tarandı)")
+    st.markdown("#### 📦 Kullanılan kütüphaneler")
     bulunan = importlari_tara()
     tablo = "| Modül | Türü | Ne için |\n|---|---|---|\n"
     for ad in sorted(bulunan):
@@ -145,9 +142,7 @@ def genel_bakis():
         else:
             tablo += f"| `{ad}` | ⚠️ dış kütüphane | {', '.join(sorted(bulunan[ad]))} |\n"
     st.markdown(tablo)
-    kullanilan_yasak = [y for y in YASAK if y in bulunan]
-    sagla(not kullanilan_yasak,
-          "Hesap için hiçbir hazır matematik kütüphanesi yok (" + ", ".join(f"`{y}`" for y in YASAK) + " kodda geçmiyor).")
+
 
 
 
@@ -156,12 +151,6 @@ def genel_bakis():
 # =============================================================================
 
 def karakteristik():
-    fikir("""
-    λ³'lü polinomu hiç açmıyoruz. **λ = r koyunca matris tekil oluyorsa** satırlar arasında bir bağıntı vardır
-    (ör. R₁ − 3R₂ = 0). Aynı satır işlemini λ'lı matriste yapınca o satırın bütün elemanları **(λ − r)'nin katı** olur
-    → (λ − r)'yi determinanttan **dışarı alırız**. Kalan sabit satırla altı sıfırlanır; tekrar edilir.
-    Sonuç doğrudan çarpanlarıyla çıkar: **(λ + 1)(λ − 1)²**.
-    """)
     formuller(r"\lambda = r:\;\; y_1R_1 + y_2R_2 + \dots = 0 \;\Rightarrow\; R_k \to R_k + \textstyle\sum y_iR_i"
               r"\;\Rightarrow\; R_k = (\lambda - r)\cdot(\text{sabitler})",
               r"\det(\dots) = (\lambda - r)\,\det(\dots),\qquad "
