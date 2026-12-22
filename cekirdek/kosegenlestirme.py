@@ -82,7 +82,7 @@ def carpan_ayirarak_indir(M, adaylar):
     adimlar, carpanlar, isaret = [], [], 1
 
     def kaydet(islem):
-        adimlar.append((islem, U.kopya(), list(carpanlar), isaret))
+        adimlar.append((islem, U.kopya(), list(carpanlar), isaret, s))
 
     s = 0                                                 # aktif bloğun ilk satırı (sütunu)
     while s < n:
@@ -146,6 +146,8 @@ def carpan_ayirarak_indir(M, adaylar):
                 c = c.k[0] if c.sabit_mi() else c
                 U.satir_koy(i, [x + c * b for x, b in zip(U.satir_al(i), U.satir_al(s))])
                 kaydet(("ekle", i, s, c))
+        if s < n - 1:                                     # 7) 1. sütuna göre aç → minöre geç
+            kaydet(("minor", s, pivot))
         s += 1
     return dict(adimlar=adimlar, carpanlar=carpanlar, isaret=isaret, U=U, s=s)
 
@@ -207,27 +209,67 @@ def _bagint_yazi(y):
     return "".join(parca)
 
 
-def _onek(carpanlar, isaret):
+def _onek(carpanlar, isaret, sabit=1):
+    """Determinantın önünde biriken çarpanlar: işaret · sabit · (λ - r)..."""
+    sabit = sabit * isaret
     yazi = "".join(par(lam - r) for r in carpanlar)
-    return ("-" if isaret < 0 else "") + yazi
+    if sabit == 1:
+        return yazi
+    if sabit == -1:
+        return "-" + yazi
+    return L(sabit) + (r"\," + yazi if yazi else r"\cdot ")
+
+
+def _blok(M, s):
+    """M'nin s. satır/sütundan başlayan alt matrisi (o anda üzerinde çalışılan minör)."""
+    n = M.satir_sayisi
+    return Matris([[M[i, j] for j in range(s, n)] for i in range(s, n)])
+
+
+def _goster(B):
+    """1x1 minör |a| mutlak değerle karışmasın diye (a) diye yazılır."""
+    return par(B[0, 0]) if B.satir_sayisi == 1 else vmat(B)
+
+
+def _kaydir(islem, s):
+    """Satır numaralarını minörün kendi numaralarına çevirir (R₂ → R₁ gibi)."""
+    tur = islem[0]
+    if tur in ("degistir", "sutun_degistir"):
+        return (tur, islem[1] - s, islem[2] - s)
+    if tur == "cikar":
+        return (tur, islem[1] - s, islem[2])
+    return (tur, islem[1] - s, islem[2] - s, islem[3])
 
 
 def ayrisim_goster(M, adaylar, ad=r"\lambda I - A"):
-    """Çarpan çıkararak indirgemeyi adım adım yazar. Dönüş: (kökler {r: kaç kez}, kalan polinom)."""
+    """Çarpan çıkararak indirgemeyi adım adım yazar. Sütunun altı sıfırlanınca o sütuna göre
+    açılıp minöre geçilir. Dönüş: (kökler {r: kaç kez}, kalan polinom)."""
     sonuc = carpan_ayirarak_indir(M, adaylar)
+    n = M.satir_sayisi
     formul(f"\\det({ad}) = " + vmat(M))
-    for islem, Mi, carp, isaret in sonuc["adimlar"]:
+    for islem, Mi, carp, isaret, s in sonuc["adimlar"]:
+        sabit = Fraction(1)
+        for i in range(s):
+            sabit *= Mi[i, i]
         if islem[0] == "bagint":
             _, r, Mr, y, k = islem
-            alt = Mi.satir_sayisi - Mr.satir_sayisi
-            satirlar = "" if alt == 0 else " (" + ", ".join(f"${_satir_adi(i)}$" for i in range(alt, Mi.satir_sayisi)) + " satırları)"
-            yaz(f"**λ = {L(r)} koyunca**{satirlar} matris tekil, yani satırlar arasında bağıntı var "
-                f"→ ${_satir_adi(k)}$ satırını bu bağıntıyla değiştiriyoruz.")
-            formul(f"\\lambda = {L(r)}:\\;" + L(Mr) + r"\qquad " + renkli(_bagint_yazi(y) + " = 0", "islem"))
+            yaz(f"**λ = {L(r)} koyunca** matris tekil, yani satırlar arasında bağıntı var "
+                f"→ ${_satir_adi(k - s)}$ satırını bu bağıntıyla değiştiriyoruz.")
+            formul(f"\\lambda = {L(r)}:\\;" + L(Mr) + r"\qquad "
+                   + renkli(_bagint_yazi({i - s: v for i, v in y.items()}) + " = 0", "islem"))
             continue
-        formul(r"\xrightarrow{\;" + renkli(islem_yazi(islem), "islem") + r"\;}\;" + _onek(carp, isaret) + vmat(Mi))
+        if islem[0] == "minor":
+            _, s0, pivot = islem
+            yaz("1. sütunun altı sıfır → **1. sütuna göre açıyoruz**: pivot çarpı minörü.")
+            formul(r"\xrightarrow{\;" + renkli(r"\text{1. sütuna göre aç}", "islem") + r"\;}\;"
+                   + _onek(carp, isaret, sabit) + r"\cdot " + par(pivot) + _goster(_blok(Mi, s0 + 1)))
+            continue
+        if islem[0] == "cikar" and s == n - 1:          # son 1x1 minör: sonuç satırında görünür
+            continue
+        formul(r"\xrightarrow{\;" + renkli(islem_yazi(_kaydir(islem, s)), "islem") + r"\;}\;"
+               + _onek(carp, isaret, sabit) + vmat(_blok(Mi, s)))
 
-    U, s, n = sonuc["U"], sonuc["s"], M.satir_sayisi
+    U, s = sonuc["U"], sonuc["s"]
     kokler = {}
     for r in sonuc["carpanlar"]:
         kokler[r] = kokler.get(r, 0) + 1
@@ -237,12 +279,11 @@ def ayrisim_goster(M, adaylar, ad=r"\lambda I - A"):
     kalan = Polinom([1])
     if s < n:
         kalan = Polinom.yap(_kalan_blok(sonuc).det())
-        yaz("Kalan blokta rasyonel kök yok; onun determinantı doğrudan alınır (kökleri √ ya da karmaşık).")
-    kose_yazi = r"\cdot ".join(par(U[i, i]) for i in range(s)) or "1"
-    sonuc_yazi = carpanli_yazi(kokler, kalan * sabit)
-    yaz("Üst üçgen: köşegendeki sabitlerin çarpımı ile dışarı aldığımız çarpanlar çarpılır.")
-    formul(f"\\det({ad}) = " + _onek(sonuc["carpanlar"], sonuc["isaret"]) + r"\,(" + kose_yazi + ")"
-           + ("" if s == n else r"\," + par(kalan)) + " = " + renkli(sonuc_yazi, "sonuc"))
+        yaz("Kalan minörde rasyonel kök yok; onun determinantı doğrudan alınır (kökleri √ ya da karmaşık).")
+    onek = _onek(sonuc["carpanlar"], 1, sabit)
+    if s < n:
+        onek = (onek + r"\," if onek not in ("", "-") else onek) + par(kalan)
+    formul(f"\\det({ad}) = " + onek + " = " + renkli(carpanli_yazi(kokler, kalan * sabit), "sonuc"))
     return kokler, kalan * sabit
 
 
