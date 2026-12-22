@@ -70,7 +70,10 @@ def dene_basligi(metin=""):
 
 
 def matris_kutusu(etiket, varsayilan, anahtar, yukseklik=110):
-    return matris_oku(st.text_area(etiket, varsayilan, height=yukseklik, key=anahtar))
+    metin = st.text_area(etiket, varsayilan, height=yukseklik, key=anahtar,
+                         help="Her satır bir satır; sayılar boşlukla ayrılır. Kesir de olur: 1/2")
+    st.caption("✏️ Sayıları değiştir, sonra **Ctrl + Enter**'a bas (ya da kutunun dışına tıkla); çözüm yeniden hesaplanır.")
+    return matris_oku(metin)
 
 
 # =============================================================================
