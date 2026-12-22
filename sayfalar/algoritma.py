@@ -14,16 +14,16 @@ from pathlib import Path
 
 import streamlit as st
 
-from cekirdek.giris import matris_oku, satir_bol
+from cekirdek.giris import matris_oku
 from cekirdek.kosegenlestirme import (
-    gs_adimi, karakteristik_matris, karakteristik_polinom, kosegenlestir_sade, ozvektor_goster, ozvektorler,
-    ucgen_goster,
+    ayrisim_goster, carpan_ayirarak_indir, carpanlari, gs_adimi, karakteristik_matris, karakteristik_polinom,
+    kosegenlestir_sade, ozdeger_adaylari, ozvektor_goster, ozvektorler, ters_goster,
 )
-from cekirdek.latex import L, carpanli_yazi, polinom_yazi
-from cekirdek.matris import Matris, ust_ucgene_indir
-from cekirdek.polinom import Polinom, bol, rasyonel_kokler
+from cekirdek.latex import L, carpanli_yazi
+from cekirdek.matris import Matris
+from cekirdek.polinom import Polinom
 from cekirdek.satir_indirgeme import satir_indirge, ters
-from cekirdek.sayilar import ekok_listesi, sayi_oku
+from cekirdek.sayilar import sayi_oku
 from cekirdek.sunum import formul, sagla, sayfa_basligi
 from cekirdek.uygulamalar import k_icin, kuvvet_matrisi_yazi
 from cekirdek.ustel import UstelToplam
@@ -73,12 +73,6 @@ def matris_kutusu(etiket, varsayilan, anahtar, yukseklik=110):
     return matris_oku(st.text_area(etiket, varsayilan, height=yukseklik, key=anahtar))
 
 
-def katsayi_kutusu(etiket, varsayilan, anahtar):
-    """Katsayılar yüksek dereceden düşüğe yazılır: '1 -3 2' → λ² - 3λ + 2"""
-    metin = st.text_input(etiket, varsayilan, key=anahtar, help="Yüksek dereceden düşüğe: 1 -3 2 → λ² − 3λ + 2")
-    return Polinom(list(reversed(satir_bol(metin))))
-
-
 # =============================================================================
 # 0. GENEL BAKIŞ
 # =============================================================================
@@ -121,8 +115,8 @@ def genel_bakis():
       node [shape=box, style="rounded,filled", fillcolor="#FFFDF5", color="#1E40AF", fontname="Helvetica", fontsize=11];
       edge [color="#64748B"];
       A [label="A matrisi"];
-      K [label="1. λI − A\\nsatır işlemleri → polinom"];
-      O [label="2. Özdeğerler\\nrasyonel kök teoremi"];
+      K [label="1. λI − A\\nsatır işlemleri, (λ − r) dışarı"];
+      O [label="2. Özdeğerler\\ndet(rI − A) = 0"];
       V [label="3. Özvektörler\\nGauss-Jordan"];
       C [label="4. Katlılık\\nkontrolü"];
       S [label="5. Simetrik mi?", shape=diamond];
@@ -158,29 +152,32 @@ def genel_bakis():
 
 
 # =============================================================================
-# 1. KARAKTERİSTİK POLİNOM (elementer satır işlemleriyle üst üçgen)
+# 1. KARAKTERİSTİK POLİNOM (satır işlemleri, (λ - r) çarpanını dışarı alarak)
 # =============================================================================
 
 def karakteristik():
     fikir("""
-    λI − A matrisinde **elementer satır işlemleriyle köşegenin altını sıfırlıyoruz** (üst üçgen).
-    Determinant = köşegendeki elemanların çarpımı. Sonuç λ'ya göre bir polinom.
+    λ³'lü polinomu hiç açmıyoruz. **λ = r koyunca matris tekil oluyorsa** satırlar arasında bir bağıntı vardır
+    (ör. R₁ − 3R₂ = 0). Aynı satır işlemini λ'lı matriste yapınca o satırın bütün elemanları **(λ − r)'nin katı** olur
+    → (λ − r)'yi determinanttan **dışarı alırız**. Kalan sabit satırla altı sıfırlanır; tekrar edilir.
+    Sonuç doğrudan çarpanlarıyla çıkar: **(λ + 1)(λ − 1)²**.
     """)
-    formuller(r"\det(\lambda I - A) = \begin{vmatrix} \ast & \ast & \ast \\ 0 & \ast & \ast \\ 0 & 0 & \ast \end{vmatrix}"
-              r" = (\text{köşegen çarpımı})",
-              r"R_i \leftrightarrow R_j:\ \text{işaret değişir},\qquad R_i \to R_i + kR_j:\ \text{değişmez},\qquad "
-              r"R_i \to cR_i:\ c\ \text{katı}")
+    formuller(r"\lambda = r:\;\; y_1R_1 + y_2R_2 + \dots = 0 \;\Rightarrow\; R_k \to R_k + \textstyle\sum y_iR_i"
+              r"\;\Rightarrow\; R_k = (\lambda - r)\cdot(\text{sabitler})",
+              r"\det(\dots) = (\lambda - r)\,\det(\dots),\qquad "
+              r"R_i \leftrightarrow R_j:\ \text{işaret değişir},\qquad R_i \to R_i + kR_j:\ \text{değişmez}")
     c1, c2 = st.columns([1.15, 1])
     with c1:
         st.markdown("#### 💻 Kod")
-        kod(ust_ucgene_indir, "Köşegenin altını sıfırlama")
-        satir_satir("Her sütunda pivot seç (önce ±1).", "Pivotun altındaki elemanları satır işlemiyle sıfırla.",
-                    "Satır değiştirince işaret değişir; satırı çarpınca sonda o sayıya böleriz.",
-                    "Determinant = köşegendeki elemanların çarpımı.")
         kod(karakteristik_matris, "λI − A (işaretlerin değiştiği yer)")
-        kod(karakteristik_polinom, "Karakteristik polinom")
+        kod(carpan_ayirarak_indir, "Satır işlemleriyle (λ − r) çarpanını dışarı alma")
+        satir_satir("Adayları λ yerine koy; blok tekil mi? (det = 0)",
+                    "Tekilse satır bağıntısını bul: yᵀ·M(r) = 0.",
+                    "Rₖ → Rₖ + Σ yᵢRᵢ → satır (λ − r)'nin katı → dışarı al.",
+                    "Sabit satırı pivot yap, altını sıfırla (elemanlar 1. derece kalır).",
+                    "Satır/sütun değiştirince işaret değişir. Sonda: işaret · çarpanlar · köşegen.")
     with c2:
-        dene_basligi("Matrisi yaz; satır işlemlerini ve polinomu görelim.")
+        dene_basligi("Matrisi yaz; satır işlemlerini ve çarpanları görelim.")
         try:
             A = matris_kutusu("Matris A", SORU1, "alg_c_A")
             if not A.kare_mi():
@@ -190,77 +187,67 @@ def karakteristik():
             birim_l = Matris([[Polinom.lam() if i == j else Polinom([0]) for j in range(n)] for i in range(n)])
             st.markdown("Köşegende λ − aᵢᵢ, diğer bütün elemanların **işareti değişir** (−aᵢⱼ).")
             formul(r"\lambda I - A = " + L(birim_l) + " - " + L(A) + " = " + L(M))
-            p = ucgen_goster(M)
-            kokler, kalan = rasyonel_kokler(p)
+            kokler, kalan = ayrisim_goster(M, ozdeger_adaylari(A))
             if kokler:
-                formul(r"\Delta_A(\lambda) = 0 \;\Rightarrow\; \text{Ç} = \{" + r",\; ".join(L(r) for r in sorted(kokler)) + r"\}")
-            sagla(p.k[n - 1] == -A.iz(), f"$\\lambda^{{{n-1}}}$ katsayısı $= {L(p.k[n-1])} = -\\mathrm{{iz}}(A)$")
-            sagla(p.deger(0) == (-1) ** n * A.det(), f"$\\Delta(0) = {L(p.deger(0))} = (-1)^{{{n}}}\\det A$")
+                formul(r"\Delta_A(\lambda) = 0 \;\Rightarrow\; " + carpanli_yazi(kokler, kalan) + r" = 0"
+                       r"\;\Rightarrow\; \text{Ç} = \{" + r",\; ".join(L(r) for r in sorted(kokler)) + r"\}")
+            p = karakteristik_polinom(A)
+            sagla(p.deger(0) == (-1) ** n * A.det(),
+                  f"$\\lambda = 0$ koyunca: $\\Delta(0) = {L(p.deger(0))} = (-1)^{{{n}}}\\det A$")
+            sagla(p == M.det(), "Çarpanlara ayırmadan (düz üst üçgen) hesaplanan determinantla aynı.")
         except ValueError as e:
             st.error(f"Giriş okunamadı: {e}")
 
 
 # =============================================================================
-# 2. ÖZDEĞERLER: RASYONEL KÖK TEOREMİ
+# 2. ÖZDEĞERLER: ADAYLARI λ YERİNE KOYMAK
 # =============================================================================
-
-def _bolenler(n):
-    n = abs(int(n))
-    return [d for d in range(1, n + 1) if n % d == 0]
-
 
 def ozdegerler():
     fikir("""
-    **Rasyonel kök teoremi:** kök p/q ise p sabit terimi, q baş katsayıyı böler. Bütün adaylar denenir.
+    **Rasyonel kök teoremi:** tam sayılı matriste özdeğerler **det A'nın bölenleri** arasındadır.
+    Her aday r için **rI − A tekil mi** (det = 0) diye bakarız; tekilse r bir özdeğerdir.
+    Polinomu açmaya gerek yok.
     """)
-    formuller(r"a_n\lambda^n + \cdots + a_1\lambda + a_0 = 0,\qquad \lambda = \frac{p}{q}\;\Rightarrow\; p \mid a_0,\;\; q \mid a_n",
-              r"p(r) = 0 \;\Rightarrow\; p(\lambda) = (\lambda - r)\,q(\lambda)\qquad(\text{uzun bölme})")
+    formuller(r"\Delta(\lambda) = \lambda^n + \dots + (-1)^n\det A \;\Rightarrow\; \lambda = r \in \mathbb{Z},\;\; r \mid \det A",
+              r"\det(rI - A) = 0 \;\Longleftrightarrow\; r \text{ özdeğer}")
     c1, c2 = st.columns([1.15, 1])
     with c1:
         st.markdown("#### 💻 Kod")
-        kod(rasyonel_kokler, "Rasyonel kökleri bulmak")
-        satir_satir('Adaylar: ± (sabit terimin bölenleri) / (baş katsayının bölenleri).', 'p(aday) = 0 ise kök.', 'Kök bulununca (λ − kök) ile bölüp devam → katlı kökler de bulunur.')
+        kod(ozdeger_adaylari, "Özdeğer adayları")
+        satir_satir("Kesirli eleman varsa d ile çarp (dA tam sayılı).",
+                    "Adaylar: det(dA)'nın bölenleri / d (det = 0 ise 0 da aday).",
+                    "Her aday için det(rI − A) = 0 mı? Evetse özdeğer.",
+                    "Kaç kez olduğu: (λ − r) kaç kez dışarı alındı.")
     with c2:
         dene_basligi()
         try:
-            kaynak = st.radio("Polinom nereden?", ["Bir matristen", "Katsayıları yazayım"], horizontal=True, key="alg_o_kay")
-            if kaynak == "Bir matristen":
-                p = karakteristik_polinom(matris_kutusu("Matris A", SORU1, "alg_o_A"))
-            else:
-                p = katsayi_kutusu("Katsayılar", "2 -3 -11 6", "alg_o_k")
-            if p.derece() < 1:
-                raise ValueError("en az 1. dereceden polinom girilmeli")
-            formul(f"p(\\lambda) = {polinom_yazi(p)}")
-            # adaylar (ilk adım için)
-            tam = p * ekok_listesi(a.denominator for a in p.k)          # tam katsayılı yap
-            sifir_kat = 0
-            while tam.derece() >= 1 and tam.k[0] == 0:
-                tam = bol(tam, Polinom.lam())[0]
-                sifir_kat += 1
-            if sifir_kat:
-                st.markdown(f"Sabit terim 0 → **λ = 0** kök ({sifir_kat} kez). Kalan: ${polinom_yazi(tam)}$")
-            a0, an = tam.k[0], tam.bas_katsayi()
-            if tam.derece() >= 1:
-                pler, qler = _bolenler(a0), _bolenler(an)
-                st.markdown(f"$a_0 = {L(a0)}$ bölenleri: {pler} · $a_n = {L(an)}$ bölenleri: {qler}")
-                adaylar = sorted({Fraction(s * pp, qq) for pp in pler for qq in qler for s in (1, -1)})
-                satirlar = "| aday r | p(r) | kök mü? |\n|:-:|:-:|:-:|\n"
-                for r in adaylar[:40]:
-                    v = tam.deger(r)
-                    satirlar += f"| ${L(r, False)}$ | ${L(v, False)}$ | {'✅' if v == 0 else ''} |\n"
-                st.markdown(satirlar + ("\n*(ilk 40 aday gösterildi)*" if len(adaylar) > 40 else ""))
-            kokler, _ = rasyonel_kokler(p)
-            urun = Polinom([1])
-            for r, m in kokler.items():
-                urun = urun * Polinom([-r, 1]) ** m
-            kalan = bol(p, urun)[0]
+            A = matris_kutusu("Matris A", SORU1, "alg_o_A")
+            if not A.kare_mi():
+                raise ValueError("kare matris girilmeli")
+            n = A.satir_sayisi
+            adaylar = ozdeger_adaylari(A)
+            formul(r"\det A = " + L(A.det()) + r"\;\Rightarrow\;\text{adaylar: } "
+                   + r",\; ".join(L(a) for a in adaylar[:20]) + (r",\dots" if len(adaylar) > 20 else ""))
+            satirlar = "| aday r | det(rI − A) | özdeğer mi? |\n|:-:|:-:|:-:|\n"
+            for r in adaylar[:30]:
+                d = (Matris.birim(n) * r - A).det()
+                satirlar += f"| ${L(r, False)}$ | ${L(d, False)}$ | {'✅' if d == 0 else ''} |\n"
+            st.markdown(satirlar + ("\n*(ilk 30 aday gösterildi)*" if len(adaylar) > 30 else ""))
+            kokler, kalan = carpanlari(karakteristik_polinom(A))
             if kokler:
-                formul("p(\\lambda) = " + carpanli_yazi(kokler, kalan))
-                formul(r"p(\lambda) = 0 \;\Rightarrow\; \text{Ç} = \{" + r",\; ".join(L(r) for r in sorted(kokler)) + r"\}"
-                       + r"\qquad (" + r",\; ".join(f"{L(r)}: {m}\\text{{ kez}}" for r, m in sorted(kokler.items())) + ")")
+                formul(r"\Delta_A(\lambda) = " + carpanli_yazi(kokler, kalan) + r" = 0 \;\Rightarrow\; \text{Ç} = \{"
+                       + r",\; ".join(L(r) for r in sorted(kokler)) + r"\}\qquad ("
+                       + r",\; ".join(f"{L(r)}: {m}\\text{{ kez}}" for r, m in sorted(kokler.items())) + ")")
             if not kalan.sabit_mi():
-                st.warning(f"Rasyonel kökü olmayan parça kaldı: ${polinom_yazi(kalan)}$ → kalan kökler √ ya da karmaşık.")
-            sagla(urun * kalan == p, "Çarpanlar geri çarpılınca polinomun kendisi çıkıyor.")
+                st.warning("Rasyonel olmayan kökler de var (√ ya da karmaşık).")
+            ozd = [r for r, m in kokler.items() for _ in range(m)]
+            if len(ozd) == n:
+                sagla(sum(ozd) == A.iz(), f"Özdeğerler toplamı $= {L(sum(ozd))} = \\mathrm{{iz}}(A)$")
+                carpim = Fraction(1)
+                for r in ozd:
+                    carpim *= r
+                sagla(carpim == A.det(), f"Özdeğerler çarpımı $= {L(carpim)} = \\det A$")
         except ValueError as e:
             st.error(f"Giriş okunamadı: {e}")
 
@@ -293,15 +280,13 @@ def ozvektorler_sekme():
                 ozvektor_goster(A, l, 1)
         except ValueError as e:
             st.error(f"Giriş okunamadı: {e}")
-    with st.expander("🧪 Ters matrisi dene"):
+    with st.expander("🧪 Ters matrisi dene ([A | I] → [I | A⁻¹], adım adım)"):
         try:
-            B = matris_kutusu("Matris", "2 1\n5 3", "alg_g_ters")
-            Bi = ters(B) if B.kare_mi() else None
-            if Bi is None:
-                st.warning("Tersi yok (det = 0) ya da kare değil.")
+            B = matris_kutusu("Matris", "3 4 1\n1 1 0\n1 0 1", "alg_g_ters")
+            if not B.kare_mi():
+                st.warning("Kare matris girilmeli.")
             else:
-                formul("A^{-1} = " + L(Bi))
-                sagla(B * Bi == Matris.birim(B.satir_sayisi), "$A\\cdot A^{-1} = I$")
+                ters_goster(B, "A")
         except ValueError as e:
             st.error(f"Giriş okunamadı: {e}")
     with st.expander("🧪 Bir vektör özvektör mü?"):
@@ -358,8 +343,11 @@ def ana_algoritma():
         st.markdown("#### 💻 Kod")
         kod(kosegenlestir_sade, "Köşegenleştirmenin sade hâli")
         satir_satir('Adım 1–2: polinom ve kökler.', 'Adım 3–4: özvektörler; az çıkarsa köşegenleşmez.', 'Adım 5: P ve D; sonda P⁻¹AP = D kontrolü.')
+        kod(ters, "P⁻¹: [P | I] → [I | P⁻¹]")
+        satir_satir('P\'nin yanına I yazılır.', 'Gauss-Jordan ile sol taraf I yapılır.', 'Sağda kalan P⁻¹. Sol I olmazsa tersi yok.',
+                    'Bonus: A⁻¹ = P D⁻¹ P⁻¹ (D⁻¹: köşegende 1/λ).')
     with c2:
-        dene_basligi("Hızlı sonuç (ekrana adım yazmadan):")
+        dene_basligi("Sonuç: P, D, P⁻¹ (adım adım) ve A⁻¹:")
         try:
             A = matris_kutusu("Matris A", SORU1, "alg_a_A")
             if not A.kare_mi():
@@ -370,8 +358,16 @@ def ana_algoritma():
             else:
                 P, D = sonuc
                 formul("P = " + L(P) + r",\qquad D = " + L(D))
-                formul("P^{-1} = " + L(ters(P)))
-                sagla(ters(P) * A * P == D, "$P^{-1}AP = D$")
+                Pinv = ters_goster(P, "P")
+                sagla(Pinv * A * P == D, "$P^{-1}AP = D$")
+                if any(D[i, i] == 0 for i in range(D.satir_sayisi)):
+                    st.info("0 bir özdeğer → A⁻¹ yok.")
+                else:
+                    Dinv = Matris.kosegen([1 / D[i, i] for i in range(D.satir_sayisi)])
+                    Ainv = P * Dinv * Pinv
+                    formul(r"A^{-1} = P\,D^{-1}\,P^{-1},\qquad D^{-1} = " + L(Dinv) + r"\quad(\text{köşegende } 1/\lambda)")
+                    formul(r"A^{-1} = " + L(Ainv))
+                    sagla(A * Ainv == Matris.birim(A.satir_sayisi), "$A\\,A^{-1} = I$")
         except ValueError as e:
             st.error(f"Giriş okunamadı: {e}")
     st.markdown("#### 🧪 Adım adım tam çözüm (tüm sağlamalarla)")

@@ -52,13 +52,14 @@ kullanılan formül yazılıdır.
 
 ## Ana algoritma: `kosegenlestir(A)`
 
-1. **Karakteristik polinom:** λI − A kurulur (elemanları polinom); elementer satır işlemleriyle köşegenin altı sıfırlanır, determinant = köşegen çarpımı.
-2. **Özdeğerler:** rasyonel kök teoremi (adaylar ±p/q, p | a₀, q | aₙ), kök bulununca (λ − r) ile bölünür.
+1. **Karakteristik polinom:** λI − A kurulur. Polinom açılmaz (λ³ çıkmaz): λ = r koyunca matris tekilse satır bağıntısı (ör. R₁ − 3R₂ = 0) λ'lı matriste uygulanır, satır (λ − r)'nin katı olur ve (λ − r) dışarı alınır; sabit satırla altı sıfırlanır. Sonuç doğrudan çarpanlarıyla çıkar: (λ + 1)(λ − 1)².
+2. **Özdeğerler:** adaylar det A'nın bölenleri (rasyonel kök teoremi); det(rI − A) = 0 ise r özdeğer. Katlılık = (λ − r) kaç kez dışarı alındı.
    Sağlama: iz(A) = Σλ, det(A) = Πλ.
 3. **Özvektörler:** her λ için (λI − A)X = 0 Gauss-Jordan ile çözülür. Sağlama: AP = λP.
 4. **Köşegenleşir mi?** Her özdeğer için geometrik katlılık = cebirsel katlılık mı?
 5. **Simetrikse:** iç çarpımlar → Gram-Schmidt → birim vektör → Q. Sağlama: QᵀQ = I, QᵀAQ = D.
    **Değilse:** P = [P₁ P₂ …], det P ≠ 0, P⁻¹ (Gauss-Jordan ile [P | I] → [I | P⁻¹]). Sağlama: P⁻¹AP = D.
+   P⁻¹ adımları tek tek gösterilir; ayrıca A⁻¹ = P D⁻¹ P⁻¹ (D⁻¹: köşegende 1/λ).
 
 ## Klasör yapısı
 
