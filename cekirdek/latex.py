@@ -1,4 +1,4 @@
-"""LATEX YAZDIRMA: hesaplanan nesneleri ekranda tahtadaki gibi gösterir.
+"""LATEX YAZDIRMA: hesaplanan nesneleri ekranda matematik yazısıyla gösterir.
 
 Sayılar, polinomlar, kökler, matrisler ve üstel toplamlar LaTeX metnine çevrilir.
 Hesapla ilgisi yoktur; sadece görünüm. (Hesaplar sayilar.py, polinom.py, matris.py, ustel.py'de.)

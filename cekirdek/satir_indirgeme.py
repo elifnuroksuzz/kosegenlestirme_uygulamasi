@@ -22,7 +22,7 @@ def _katsayi(c):
 # =============================================================================
 # 1. GAUSS-JORDAN (adımları kaydederek)
 #    Her sütunda:
-#      a) pivot seç (tahtadaki gibi önce 1 ya da -1 olanı tercih et),
+#      a) pivot seç (önce 1 ya da -1 olanı tercih et),
 #      b) gerekirse satır değiştir,
 #      c) pivot satırını pivota bölerek pivotu 1 yap,
 #      d) o sütundaki diğer tüm elemanları sıfırla:  Rᵢ → Rᵢ - f·Rₚ
@@ -30,7 +30,7 @@ def _katsayi(c):
 
 def satir_indirge(M):
     """Dönüş: (indirgenmiş matris, pivot sütunları, [([tek işlem], o andaki matris), ...])
-    Her satır işlemi ayrı bir adım olarak kaydedilir (tahtadaki gibi tek tek)."""
+    Her satır işlemi ayrı bir adım olarak kaydedilir."""
     M = M.kopya()
     satir, sutun = M.satir_sayisi, M.sutun_sayisi
     adimlar, pivotlar = [], []

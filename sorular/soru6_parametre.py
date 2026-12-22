@@ -21,7 +21,7 @@ def beklenen_polinom(k):
 
 
 def coz():
-    # k bir harf olduğu için bu adımlar tahtadaki gibi elle yazılır;
+    # k bir harf olduğu için bu adımlar elle yazılır;
     # doğruluğu k'ya sayılar verilerek kontrol edilir.
     baslik("Adım 1: k'ya bağlı karakteristik polinom")
     M = Matris([[r"\lambda - 3", "1", "-1"], ["0", r"\lambda - 2", "-k"], ["0", "-1", r"\lambda + 1"]])

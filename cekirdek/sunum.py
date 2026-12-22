@@ -100,7 +100,7 @@ div[class*="st-key-kart_"]::after {
 }
 .adim-ad { font-family: var(--el); font-weight: 700; font-size: 2.15rem; line-height: 1.05; color: var(--mavi); }
 
-/* Tek animasyon: adım açılınca satırlar tahtaya yazılıyormuş gibi sırayla belirir */
+/* Tek animasyon: adım açılınca satırlar sırayla belirir */
 @keyframes yazilir { from { opacity: 0; clip-path: inset(-20px 100% -20px -20px); } to { opacity: 1; clip-path: inset(-20px -20px -20px -20px); } }
 div[class*="st-key-kart_"] [data-testid="stElementContainer"] { animation: yazilir .5s ease-out both; }
 """ + "\n".join(

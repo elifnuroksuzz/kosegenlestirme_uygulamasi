@@ -32,7 +32,7 @@ from cekirdek.yardimci import (
 
 # =============================================================================
 # ADIM 1: KARAKTERİSTİK POLİNOM  det(λI - A)
-#   Açılım yok, λ³ yok. Tahtadaki gibi:
+#   Açılım yok, λ³ yok:
 #     1) λ = r koyunca matris tekilse sütunlar arasında bağıntı vardır (ör. C₁ + C₃ = 0).
 #        Aynı sütun işlemini λ'lı matriste yap → o sütunun her elemanı (λ - r)'nin katı olur.
 #     2) (λ - r)'yi sütundan dışarı al.
@@ -243,7 +243,7 @@ def _kaydir(islem, s):
 
 
 def ayrisim_goster(M, adaylar, ad=r"\lambda I - A"):
-    """Determinantı tahtadaki gibi yazar. Dönüş: (kökler {r: kaç kez}, kalan polinom)."""
+    """Determinantı adım adım yazar. Dönüş: (kökler {r: kaç kez}, kalan polinom)."""
     sonuc = carpan_ayirarak_indir(M, adaylar)
     n = M.satir_sayisi
     denenen = set()
@@ -487,7 +487,7 @@ def normalize_goster(Q, isimler):
 
 # =============================================================================
 # ALGORİTMANIN SADE HÂLİ (ekrana hiçbir şey yazmadan)
-#   Aşağıdaki kosegenlestir() aynı adımları her ayrıntıyı tahtaya yazarak yapar.
+#   Aşağıdaki kosegenlestir() aynı adımları her ayrıntıyı ekrana yazarak yapar.
 #   kosegenlestir_sade() sadece hesaplar; "algoritmanın özü bu" diye anlatmak için.
 # =============================================================================
 
