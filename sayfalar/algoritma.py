@@ -291,10 +291,6 @@ def simetrik_mi():
     **A = Aᵀ mi?** Simetrikse farklı özdeğerlerin özvektörleri zaten diktir; aynı özdeğerinkiler **Gram-Schmidt** ile
     dikleştirilir, sonra birim yapılır → **Q**, ve Q⁻¹ = Qᵀ. Simetrik değilse P⁻¹ Gauss-Jordan ile hesaplanır.
     """)
-    formuller(r"A = A^T \;\Rightarrow\; Q^TAQ = D,\qquad A \ne A^T \;\Rightarrow\; P^{-1}AP = D",
-              r"Q_k = P_k - \sum_{j<k} \frac{\langle P_k, Q_j\rangle}{\langle Q_j, Q_j\rangle}\,Q_j,\qquad "
-              r"\|v\| = \sqrt{\langle v, v\rangle},\qquad u = \frac{v}{\|v\|}",
-              r"\sqrt{\tfrac{a}{b}} = \frac{\sqrt{ab}}{b},\qquad \sqrt{12} = \sqrt{4\cdot 3} = 2\sqrt{3}")
     c1, c2 = st.columns([1.15, 1])
     with c1:
         st.markdown("#### 💻 Kod")
